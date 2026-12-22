@@ -1,5 +1,14 @@
 # Mount under /etc/nginx/templates only for an Immich car host. Caddy sends the
 # player assets and document navigations here, and sends API requests to Immich.
+
+# X-BackseatFin-Immich-Car from the reverse proxy: on, off, or not set. It goes into the
+# page's HTML, so only these words get through, never the header itself.
+map $http_x_backseatfin_immich_car $bsf_immich_car {
+  default "";
+  on      on;
+  off     off;
+}
+
 server {
   listen 8081;
   access_log off;
@@ -35,6 +44,6 @@ server {
     proxy_set_header If-Modified-Since "";
     proxy_hide_header Cache-Control;
     add_header Cache-Control "no-cache";
-    sub_filter '</head>' '<script type="module" src="/_backseatfin/immich-inject.js" data-car="$http_x_backseatfin_immich_car"></script></head>';
+    sub_filter '</head>' '<script type="module" src="/_backseatfin/immich-inject.js" data-car="$bsf_immich_car"></script></head>';
   }
 }
