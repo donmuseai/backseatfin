@@ -58,7 +58,13 @@ it('shows nothing when the server has no Google settings', async () => {
 
 it('connects by going to the address the server hands out (top-level)', async () => {
   show(<GoogleCard />)
-  fireEvent.click(await screen.findByRole('button', { name: /Connect Google/ }))
+  const connect = await screen.findByRole('button', { name: /Connect Google/ })
+  expect(screen.getByText(/including private ones/)).toBeTruthy()
+  expect(screen.getByText(/remove or restore entries in playlists you own/)).toBeTruthy()
+  expect(screen.getByText(/encrypts your refresh token with AES-256-GCM/)).toBeTruthy()
+  expect(screen.getByText(/control of the server may use your YouTube authorization/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy')
+  fireEvent.click(connect)
   await waitFor(() => expect(goTo).toHaveBeenCalledWith('https://accounts.example.com/o/oauth2/auth?state=s'))
   expect(calls.filter((c) => c !== 'status')).toEqual(['connect'])
   // A QR for the phone (shown on wide screens by CSS), signed in as this profile.

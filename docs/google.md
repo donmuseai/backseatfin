@@ -139,9 +139,17 @@ resets at midnight Pacific time) and happen then by themselves.
 
 ## Security
 
-- The refresh token is stored encrypted (AES-GCM with `GOOGLE_TOKEN_KEY`) in the
-  server's database; access tokens are kept in memory only. Neither is logged, put in an
-  address, or sent to the browser.
+- The server encrypts each refresh token with AES-256-GCM using `GOOGLE_TOKEN_KEY`,
+  a fresh random nonce on every write, and the profile ID as authenticated data.
+  The database holds the encrypted token and nonce. The operator configures the key
+  separately. Access tokens stay in server memory. BackseatFin keeps both tokens out
+  of logs, URLs, and browser responses.
+- A database-only leak leaves the refresh tokens encrypted. The database also holds
+  profile data and cached private playlist information outside that token encryption.
+  Someone who controls the running server or obtains both the database and encryption
+  key can recover the refresh tokens. A usable token carries the permissions Google
+  granted. Connect only on a server whose operator you trust. If you suspect a leak,
+  revoke the app's access in your Google Account before reconnecting to a trusted server.
 - Connecting is protected by a one-time state (128 random bits, 10 minutes, bound to the
   profile) and PKCE. The server's and the web image's access logs leave out the code and
   state on `/api/google/callback`. Your own reverse proxy may log full addresses: the

@@ -65,6 +65,12 @@ export function GoogleCard() {
           <div className="flex items-center gap-4">
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               <p className="text-base text-muted-foreground">{t('googleWhat')}</p>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <p>{t('googleScope')}</p>
+                <p>{t('googleData')}</p>
+                <p>{t('googleDataRisk')}</p>
+                <a href="/privacy" className="inline-block underline underline-offset-4">{t('privacy')}</a>
+              </div>
               {connectButton}
               {scanHint}
             </div>
