@@ -1,5 +1,5 @@
-"""Which yt-dlp is installed, and whether its challenge solver (yt-dlp-ejs) is the one it
-needs: each yt-dlp release pins one exact version and refuses others, and then YouTube's
+"""Which yt-dlp (and PO token plugin) is installed, and whether its challenge solver
+(yt-dlp-ejs) is the one it needs: each yt-dlp release pins one exact version and refuses others, and then YouTube's
 formats go missing. Reads package metadata only."""
 
 import logging
@@ -28,7 +28,8 @@ def _installed(package: str) -> str | None:
 
 def log_versions() -> None:
     ytdlp, solver = _installed("yt-dlp"), _installed("yt-dlp-ejs")
-    log.info("yt-dlp %s, yt-dlp-ejs %s", ytdlp or "not installed", solver or "not installed")
+    log.info("yt-dlp %s, yt-dlp-ejs %s, bgutil-ytdlp-pot-provider %s", ytdlp or "not installed",
+             solver or "not installed", _installed("bgutil-ytdlp-pot-provider") or "not installed")
     if ytdlp is None:
         return
     required = required_solver(metadata.requires("yt-dlp") or [])

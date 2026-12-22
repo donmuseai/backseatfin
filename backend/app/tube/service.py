@@ -5,6 +5,7 @@ import hashlib
 import logging
 import re
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
 from app.stream.ports import (
@@ -34,7 +35,7 @@ from app.tube.ports import (
     VideoDetails,
 )
 from app.tube.urls import CHANNEL_ID, PLAYLIST_ID, VIDEO_ID, is_youtube_caption, is_youtube_image
-from app.tube.video_loader import VIEWER_ATTEMPTS, VideoLoader
+from app.tube.video_loader import ATTEMPT_CLIENTS, VIEWER_ATTEMPTS, VideoLoader
 
 log = logging.getLogger(__name__)
 
@@ -70,12 +71,15 @@ def _check(pattern, value: str, what: str) -> str:
 
 
 class TubeService:
-    def __init__(self, source: TubeSourcePort, web: TubeWebPort, image_dir: Path) -> None:
+    def __init__(
+        self, source: TubeSourcePort, web: TubeWebPort, image_dir: Path,
+        clients: Sequence[Sequence[str] | None] = ATTEMPT_CLIENTS,
+    ) -> None:
         self._source = source
         self._web = web
         self._image_dir = image_dir
         self._searches: TtlCache[SearchResults] = TtlCache(200)
-        self._videos = VideoLoader(lambda video_id, clients: self._source.video(video_id, clients), _video_ttl)
+        self._videos = VideoLoader(lambda video_id, clients: self._source.video(video_id, clients), _video_ttl, clients=clients)
         self._channels: TtlCache[ChannelPage] = TtlCache(200)
         self._playlists: TtlCache[PlaylistPage] = TtlCache(100)
         self._captions: TtlCache[list[Cue]] = TtlCache(50)

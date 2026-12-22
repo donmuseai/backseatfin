@@ -1,4 +1,4 @@
-"""yt-dlp and its challenge solver (yt-dlp-ejs) are updated together, and a mismatch is logged."""
+"""yt-dlp, its challenge solver (yt-dlp-ejs) and the PO token plugin are updated together, and a mismatch is logged."""
 
 import logging
 import os
@@ -65,12 +65,13 @@ def test_update_downloads_with_a_timeout_and_installs_locally_without(tmp_path):
     assert install[install.index("--upgrade-strategy") + 1] == "only-if-needed"
     assert install[install.index("--find-links") + 1] == download[download.index("--dest") + 1]
     for command in (download, install):
-        assert command[-1] == "yt-dlp[default]"  # the extra that pins yt-dlp-ejs
+        # The extra that pins yt-dlp-ejs, and the plugin that uses yt-dlp's PO token interface.
+        assert command[-2:] == ["yt-dlp[default]", "bgutil-ytdlp-pot-provider"]
         assert "--no-deps" not in command  # would leave yt-dlp-ejs behind
         assert "--only-binary=:all:" in command  # no build script runs as root
     assert check[:2] == ["no-timeout", "check"]
-    major = int(metadata.version("websockets").split(".")[0])
-    assert constraints.splitlines() == [f"websockets<{major + 1}"] * 2  # both steps
+    limits = [f"{name}<{int(metadata.version(name).split('.')[0]) + 1}" for name in ("websockets", "bgutil-ytdlp-pot-provider")]
+    assert constraints.splitlines() == limits * 2  # both steps
     assert "pip check: check says hello" in output
     assert "WARNING" not in output
 
@@ -89,11 +90,11 @@ def test_failed_install_or_check_warns(tmp_path, fail, warning):
     assert warning in _run_update(tmp_path, fail)[0]
 
 
-def test_unknown_websockets_updates_without_the_limit(tmp_path):
+def test_unknown_versions_update_without_the_limits(tmp_path):
     output, calls, constraints = _run_update(tmp_path, python="/bin/false")
     assert [call[1] for call in calls] == ["download", "install", "check"]
     assert constraints == ""
-    assert "websockets isn't installed" in output
+    assert "isn't installed: updating yt-dlp without a limit" in output
     assert "offline" not in output
 
 
@@ -120,9 +121,9 @@ def _warnings(caplog) -> list[str]:
 
 def test_matching_versions_are_logged_without_a_warning(monkeypatch, caplog):
     caplog.set_level(logging.INFO)
-    _install(monkeypatch, {"yt-dlp": "2026.12.12", "yt-dlp-ejs": "0.9.0"}, PINNED)
+    _install(monkeypatch, {"yt-dlp": "2026.12.12", "yt-dlp-ejs": "0.9.0", "bgutil-ytdlp-pot-provider": "2.0.2"}, PINNED)
     ytdlp_version.log_versions()
-    assert "yt-dlp 2026.12.12, yt-dlp-ejs 0.9.0" in caplog.messages
+    assert "yt-dlp 2026.12.12, yt-dlp-ejs 0.9.0, bgutil-ytdlp-pot-provider 2.0.2" in caplog.messages
     assert _warnings(caplog) == []
 
 

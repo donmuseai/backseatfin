@@ -10,6 +10,7 @@ from sqlmodel import Session
 
 from app.auth import setup_codes
 from app.container import feed_refresh_loop, subtitle_cache
+from app.core.config import settings
 from app.core.db import engine, init_db
 from app.emby.routes import router as emby_router
 from app.stream.routes import router as stream_router
@@ -63,6 +64,7 @@ def _first_start_code() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     log_versions()
+    log.info("PO tokens for YouTube: %s", "on (YTDLP_POT_URL)" if settings.ytdlp_pot_url else "off")
     init_db()
     _first_start_code()
     subtitle_cache.prune()

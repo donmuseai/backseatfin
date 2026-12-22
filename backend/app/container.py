@@ -28,6 +28,7 @@ from app.tube.library import TubeLibrary
 from app.tube.playlists import PlaylistLibrary
 from app.tube.recommend import Recommender
 from app.tube.service import TubeService
+from app.tube.video_loader import ATTEMPT_CLIENTS, POT_ATTEMPT_CLIENTS
 from app.tube.web_adapter import HttpTubeWeb
 from app.tube.worker import FeedRefreshLoop
 
@@ -53,7 +54,10 @@ auth_service = AuthService(settings.api_key, emby_verifier=emby_api)
 
 subtitle_cache = SubtitleCache(emby_api, Path(settings.database_path).parent / "subtitles")
 emby_playback = EmbyPlaybackService(emby_api, settings.emby_api_key, subtitle_cache)
-tube_service = TubeService(YtDlpTube(), HttpTubeWeb(), Path(settings.database_path).parent / "images")
+tube_service = TubeService(
+    YtDlpTube(settings.ytdlp_pot_url), HttpTubeWeb(), Path(settings.database_path).parent / "images",
+    clients=POT_ATTEMPT_CLIENTS if settings.ytdlp_pot_url else ATTEMPT_CLIENTS,
+)
 tube_library = TubeLibrary(tube_service)
 tube_history = TubeHistory()
 inbox = Inbox()

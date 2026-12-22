@@ -1,6 +1,7 @@
 """yt-dlp implementation of TubeSourcePort — the only module here that imports yt_dlp."""
 
 import logging
+import os
 from collections.abc import Sequence
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, quote_plus, urlparse
@@ -101,7 +102,19 @@ def _expiry(formats: list[MediaFormat]) -> float | None:
 
 
 class YtDlpTube:
+    def __init__(self, pot_url: str = "") -> None:
+        """`pot_url`: the PO token server the bgutil plugin asks (http(s)://host:port), or ""."""
+        self._pot_args = {"youtubepot-bgutilhttp": {"base_url": [pot_url]}} if pot_url else {}
+        if not pot_url:
+            # The plugin is in the image either way, and with no address it tries
+            # 127.0.0.1:4416: yt-dlp adds a web client by itself after a bot check, so
+            # leaving the web clients out isn't enough. yt-dlp's own switch: no plugin is
+            # even imported. Read when the first YoutubeDL is made, once per process.
+            os.environ["YTDLP_NO_PLUGINS"] = "1"
+
     def _extract(self, url: str, opts: dict) -> dict:
+        if self._pot_args:
+            opts = {**opts, "extractor_args": {**opts.get("extractor_args", {}), **self._pot_args}}
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=False)

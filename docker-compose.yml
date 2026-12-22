@@ -4,6 +4,9 @@
 #             (YouTube in the car, settings), served when the server runs.
 #   backend:  the BackseatFin server: YouTube in the car (browse, follow, play live),
 #             HDR tone mapping for Emby. Turn it on with COMPOSE_PROFILES=server.
+#   bgutil:   optional, for fewer YouTube bot checks: makes the "proof of origin" tokens
+#             YouTube's web apps send. No Google account, no cookies. Turn it on with
+#             COMPOSE_PROFILES=server,pot and YTDLP_POT_URL=http://bgutil:4416.
 name: backseatfin
 
 services:
@@ -15,6 +18,19 @@ services:
     env_file: .env
     volumes:
       - data:/app/data
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  bgutil:
+    # Same major version as the plugin in the backend image (backend/pyproject.toml).
+    image: brainicism/bgutil-ytdlp-pot-provider:2.0.2
+    profiles: [pot]
+    # No published port: only the backend talks to it.
+    mem_limit: 256m
     restart: unless-stopped
     logging:
       driver: json-file

@@ -137,6 +137,13 @@ newest release each time it starts (`YTDLP_AUTO_UPDATE=1`): restart the server
 server to prove it isn't a bot. It comes and goes, and the video is fine: the server has
 already tried three times by then, so wait a minute and tap Retry.
 
+If it happens often, a small extra container may help: it makes the "proof of origin"
+tokens YouTube's own web pages send (no Google account, no cookies; ~150 MB of memory),
+and the server's third try then also goes through YouTube's mobile site. In `.env`, set
+`COMPOSE_PROFILES=server,pot` and `YTDLP_POT_URL=http://bgutil:4416`, then
+`docker compose up -d`. It's one more chance, not a cure: YouTube doesn't always give the
+mobile site a stream the car can play, and that third try takes a few seconds longer.
+
 ## Update
 
 ```sh

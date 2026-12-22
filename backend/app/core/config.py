@@ -1,5 +1,7 @@
 from functools import lru_cache
+from urllib.parse import urlsplit
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +17,21 @@ class Settings(BaseSettings):
 
     # How often followed YouTube channels are re-read for the home feed.
     feed_refresh_interval_seconds: int = 1800
+
+    # Optional PO token server (bgutil-ytdlp-pot-provider, compose profile `pot`): yt-dlp
+    # gets the proof-of-origin tokens of YouTube's web apps from it, for fewer bot checks.
+    # No account, no cookies. Empty = off.
+    ytdlp_pot_url: str = ""
+
+    @field_validator("ytdlp_pot_url")
+    @classmethod
+    def _http_url(cls, value: str) -> str:
+        value = value.strip().rstrip("/")
+        if value:
+            url = urlsplit(value)
+            if url.scheme not in ("http", "https") or not url.hostname or url.port == 0:
+                raise ValueError("YTDLP_POT_URL must be an http(s) address, e.g. http://bgutil:4416")
+        return value
 
     # Each car stream is one live ffmpeg encode.
     max_concurrent_streams: int = 2

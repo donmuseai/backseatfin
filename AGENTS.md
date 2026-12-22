@@ -79,7 +79,8 @@ job (when deploy-pages says "No artifacts named github-pages", re-run just that 
 
 - Backend: FastAPI · Python 3.12 · SQLModel over SQLite · Pydantic v2 · httpx · yt-dlp
   (+ Deno in the image for YouTube's JS challenges) · ffmpeg subprocesses · asyncio
-  tasks for background work. Software decoding is enough for SDR: HEVC 1080p + PGS
+  tasks for background work. Optional sidecar `bgutil` (compose profile `pot`, HTTP :4416,
+  not published): PO tokens for yt-dlp, see "PO tokens". Software decoding is enough for SDR: HEVC 1080p + PGS
   overlay → H.264 1080p runs at ~2.8× real time on an Intel N305.
 - Frontend: Vite + React 19 + TS · shadcn/ui · Tailwind v4 · TanStack Query for the
   admin site. The player is framework-free (Media Chrome web components for controls).
@@ -200,10 +201,11 @@ count are in memory by design.
   updating yt-dlp (`YTDLP_AUTO_UPDATE`). The update installs `yt-dlp[default]` with its
   dependencies, never `--no-deps yt-dlp`: each release needs one exact `yt-dlp-ejs` (the JS
   challenge solver), and with another one formats go missing. Other packages move only when
-  yt-dlp needs them newer, and websockets (under uvicorn) never to a new major. Only the
+  yt-dlp needs them newer, and websockets (under uvicorn) never to a new major. The PO token
+  plugin (`bgutil-ytdlp-pot-provider`) is updated in the same step, within its major. Only the
   download has a timeout: an install killed halfway leaves a yt-dlp the app can't import.
-  `pip check`'s result is logged after it. At startup `tube/ytdlp_version.py` logs both versions, as a
-  WARNING when they don't match (`tests/test_ytdlp_version.py` checks the command too).
+  `pip check`'s result is logged after it. At startup `tube/ytdlp_version.py` logs the versions, as a
+  WARNING when yt-dlp and its solver don't match (`tests/test_ytdlp_version.py` checks the command too).
 - Streams: `-re` paced; the WS route closes the generator with `aclosing` so ffmpeg dies
   with the socket. Every URL input gets `-reconnect` (`_RECONNECT`): YouTube resets long
   connections, and without it a reset on the sound input left silent video playing on. Emby input = the original file via `/Videos/{id}/stream?static=true`
@@ -252,6 +254,22 @@ count are in memory by design.
   by itself (`lib/query-client.ts`; the player's splice waits a minute).
   Channel and playlist lists (feed loop, recommendations) go through YouTube's browse
   pages, where no check has been seen; one there isn't retried until the next round.
+- **PO tokens** (optional, off by default; `YTDLP_POT_URL`, compose profile `pot`): the
+  `bgutil` container makes the proof-of-origin tokens YouTube's web apps send, and the
+  plugin in the image fetches them for yt-dlp. No cookies, no account. ~90 MB idle,
+  ~125–145 MB after a token (`mem_limit` 256 MB).
+  - Set: `adapter.py` passes `youtubepot-bgutilhttp:base_url` on every yt-dlp call, and
+    `POT_ATTEMPT_CLIENTS` adds `mweb` to the *last* attempt only, next to today's apps: it
+    takes longer, and YouTube mostly gives it only SABR streams, which yt-dlp can't read. In
+    three extractions with tokens (2026-12, none bot-checked) it gave nothing we can play:
+    once a 360p file with picture and sound in one, twice no format. So whether this helps
+    against real bot checks is unproven: compare the `bot check:` log lines. After a
+    bot check, an answer with no separate picture (`formats.py: has_picture`) counts as blocked.
+  - Unset: `YTDLP_NO_PLUGINS=1`, so the plugin isn't even imported. Not setting the address
+    isn't enough: it would try 127.0.0.1:4416 whenever yt-dlp adds `web_embedded` by itself,
+    which it does after a bot check.
+  - The plugin refuses a server of another major version: move the image tag in
+    `docker-compose.yml` and the pin in `pyproject.toml` together.
 - **Format choice** (`tube/formats.py`, order in `service.py: _playable`): **HLS first**,
   the plain files (DASH `https`) only when HLS doesn't answer. HLS is short segment
   requests, so no hour-long connection for YouTube to cut, and on 2026-10-23 every file

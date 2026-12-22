@@ -33,6 +33,11 @@ def _track_rank(f: MediaFormat) -> int:
     return 2 if preference >= 5 else 1
 
 
+def has_picture(formats: list[MediaFormat]) -> bool:
+    """Is there a picture `pick_stream` can use (one without sound in the same stream)?"""
+    return any(f.vcodec and not f.acodec for f in formats)
+
+
 def pick_stream(formats: list[MediaFormat], max_height: int, max_width: int | None, hls: bool = False) -> StreamChoice | None:
     """The best H.264 picture that fits the level and the screen, plus AAC sound in
     the original language; if the video has no H.264 at all, the best other picture (to be

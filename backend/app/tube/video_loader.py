@@ -10,6 +10,7 @@ from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Sequence
 
 from app.tube.cache import TtlCache
+from app.tube.formats import has_picture
 from app.tube.ports import TubeBlockedError, TubeUnavailableError, VideoDetails
 
 log = logging.getLogger(__name__)
@@ -22,6 +23,15 @@ ATTEMPT_CLIENTS: tuple[tuple[str, ...] | None, ...] = (
     None,
     ("ios_producer", "visionos"),
     ("ios_producer", "tv_downgraded"),
+)
+# With a PO token server (YTDLP_POT_URL) the last attempt also asks as mweb, a web app whose
+# stream URLs need a token. Only added to that attempt's own apps, and only there: a web app
+# takes more requests, a token and a JavaScript challenge, and YouTube mostly gives it only
+# SABR streams, which yt-dlp can't read (2026-12; web_safari gave no format at all). So the
+# setting never costs a video that plays today.
+POT_ATTEMPT_CLIENTS: tuple[tuple[str, ...] | None, ...] = (
+    *ATTEMPT_CLIENTS[:-1],
+    ("ios_producer", "tv_downgraded", "mweb"),
 )
 VIEWER_ATTEMPTS = len(ATTEMPT_CLIENTS)
 # Before attempts 2 and 3. A blocked attempt takes ~1.2 s, so three end after ~7 s.
@@ -62,11 +72,13 @@ class VideoLoader:
     def __init__(
         self, extract: Callable[[str, Sequence[str] | None], VideoDetails], ttl: Callable[[VideoDetails], float],
         clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        clients: Sequence[Sequence[str] | None] = ATTEMPT_CLIENTS,
     ) -> None:
         self._extract = extract
         self._ttl = ttl
         self._clock = clock
         self._sleep = sleep
+        self._clients = clients
         self._cache: TtlCache[VideoDetails] = TtlCache(300, clock)
         self._backoff = Backoff(clock)
         # The attempts a load may make; a viewer joining a background load raises it.
@@ -107,11 +119,16 @@ class VideoLoader:
         attempt = 0
         blocked: TubeBlockedError | None = None
         while True:
-            clients = ATTEMPT_CLIENTS[attempt]
+            clients = self._clients[attempt]
             attempt += 1
             attempt_started = self._clock()
             try:
-                return await asyncio.to_thread(self._extract, video_id, clients)
+                details = await asyncio.to_thread(self._extract, video_id, clients)
+                if blocked is None or has_picture(details.formats):
+                    return details
+                # The apps that got through (mweb) gave nothing the car can play, and the
+                # others were blocked: keeping this would show a video that never starts.
+                log.info("video %s: clients %s after a bot check: nothing to play", video_id, ",".join(clients or ()))
             except TubeBlockedError as e:
                 blocked = e
                 # Counted by the deploy report: one line per bot check, no URLs.
