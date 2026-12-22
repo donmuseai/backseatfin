@@ -109,13 +109,19 @@ function icon(name: keyof typeof ICONS): SVGSVGElement {
 
 /** A page with just a message and the way back (nothing to play, not signed in…).
  * `home`: where "back" goes (the media server's web app, or our own home). `retry`: for
- * what may work in a moment, a Retry button that calls it. */
-export function showMessage(key: StringKey, server: string, vars: Record<string, string> = {}, home = '/web/', retry?: () => void) {
+ * what may work in a moment, a Retry button that calls it. `onBack`: what "back" does
+ * instead of going to `home` (closing the layer over Immich's page). */
+export function showMessage(key: StringKey, server: string, vars: Record<string, string> = {}, home = '/web/', retry?: () => void, onBack?: () => void) {
+  const back = h('a', { href: home }, t('backTo', { server }))
+  if (onBack) back.addEventListener('click', (event) => {
+    event.preventDefault()
+    onBack()
+  })
   const main = h(
     'main',
     { class: 'cm-message' },
     h('p', {}, t(key, { server, ...vars })),
-    h('a', { href: home }, t('backTo', { server })),
+    back,
   )
   if (retry) {
     const button = h('button', { class: 'cm-button cm-primary' }, t('retry'))
@@ -258,6 +264,7 @@ export function mountPlayer(source: PlaybackSource, params: PlayerParams, opts: 
     url: (start, engine) => source.streamUrl(start, engine, choice()),
     headers: source.headers,
     reorder: source.reorder,
+    engineFactory: source.engineFactory,
     duration: item.duration,
     start: params.t,
   }
@@ -302,7 +309,7 @@ export function mountPlayer(source: PlaybackSource, params: PlayerParams, opts: 
       waited: (performance.now() - loadingSince) / 1000,
       server,
       needKbps: source.levels(video.engine)[state.quality].kbps,
-      quality: `${t(QUALITY_NAME[state.quality])} · ${levelText(state.quality).split(' · ')[0]}`, // name and size
+      quality: source.fixedQuality ? server : `${t(QUALITY_NAME[state.quality])} · ${levelText(state.quality).split(' · ')[0]}`,
       at: formatClock(video.currentTime),
     })
     loadingStage.textContent = stage
@@ -418,7 +425,7 @@ export function mountPlayer(source: PlaybackSource, params: PlayerParams, opts: 
     hideHint()
     video.reload()
   })
-  window.setInterval(() => {
+  if (!source.fixedQuality) window.setInterval(() => {
     video.probe(advisor.probing(state.quality))
     const s = video.stats()
     if (advice?.direction === 'down' && !video.buffering && (s.bufferAheadS ?? 0) >= RECOVERED_AHEAD_S) {
@@ -483,7 +490,7 @@ export function mountPlayer(source: PlaybackSource, params: PlayerParams, opts: 
     )
     const now = video.videoWidth ? ` ${t('playingNow', { size: `${video.videoWidth}×${video.videoHeight}` })}` : ''
     quality.append(h('p', { class: 'cm-note' }, t('screenNote', { size: `${box.w}×${box.h}` }) + now))
-    const groups = [quality]
+    const groups = source.fixedQuality ? [] : [quality]
     if (item.audioTracks.length > 1) {
       groups.push(
         group(
@@ -615,7 +622,7 @@ export function mountPlayer(source: PlaybackSource, params: PlayerParams, opts: 
       `decoder  latency ${ms(s.decodeMs)} · queue ${s.decodeQueue ?? 0} · waiting ${s.chunksPending ?? 0} · late ${s.framesLate ?? 0} · skipped ${s.chunksSkipped ?? 0}${s.decoderResets ? ` · resets ${s.decoderResets}` : ''}`,
       `a/v      picture ${signed(s.avOffsetMs)} vs sound · behind clock ${ms(s.videoBehindMs)}`,
       `audio    ${s.audioFormat ?? '–'} · output latency ${ms(s.outputLatencyMs)} · clock ${s.audioClock ?? '–'}${s.audioJumps ? ` · input jumps ${s.audioJumps}` : ''}`,
-      `session  ${formatClock(video.currentTime)} · ${t(QUALITY_NAME[state.quality])} (${levelText(state.quality)}) · connects ${s.connects}${s.reconnects ? ` + ${s.reconnects} spliced` : ''}${s.held ? ' · server holding (buffer full)' : ''}${heap ? ` · JS ${(heap / 1048576).toFixed(1)} MB` : ''}`,
+      `session  ${formatClock(video.currentTime)} · ${source.fixedQuality ? server : `${t(QUALITY_NAME[state.quality])} (${levelText(state.quality)})`} · connects ${s.connects}${s.reconnects ? ` + ${s.reconnects} spliced` : ''}${s.held ? ' · server holding (buffer full)' : ''}${heap ? ` · JS ${(heap / 1048576).toFixed(1)} MB` : ''}`,
     )
     lines.push(carMediaLine(carButtons.diag(), Date.now()))
     statsText.textContent = lines.join('\n')

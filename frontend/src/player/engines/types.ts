@@ -5,7 +5,7 @@ import type { Cue } from '../captions'
  * webcodecs: our server's H.264 stream over a WebSocket, hardware-decoded.
  * jsmpeg: our server's MPEG-1 stream over a WebSocket, decoded in WebAssembly.
  * hls: a media server's own HLS transcode (H.264 + B-frames), hardware-decoded. */
-export type EngineKind = 'webcodecs' | 'jsmpeg' | 'hls'
+export type EngineKind = 'webcodecs' | 'jsmpeg' | 'hls' | 'file'
 
 /** decode: this engine can't decode here (worth falling back to another engine).
  * connection: the server refused the stream and said why (show it, offer a retry).

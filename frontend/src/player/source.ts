@@ -1,4 +1,5 @@
 import type { EngineKind } from './engines/types'
+import type { EngineFactory } from './car-video'
 import type { Cue } from './captions'
 import type { Level, Quality } from './quality'
 
@@ -54,8 +55,11 @@ export interface PlaybackSource {
   readonly item: PlayerItem
   /** Engines this source can stream to, preferred first. */
   readonly engines: readonly EngineKind[]
+  engineFactory?: EngineFactory
   /** What each quality level sends with this engine (size cap and bitrate). */
   levels(engine: EngineKind): Record<Quality, Level>
+  /** File playback uses the source's existing encode. */
+  readonly fixedQuality?: boolean
   streamUrl(startSeconds: number, engine: EngineKind, choice: StreamChoice): string
   headers?(): Record<string, string>
   /** The stream may have B-frames (see CarVideoSource.reorder). */

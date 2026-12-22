@@ -3,12 +3,14 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
-// One build, served from two places:
+// One build, served from three places:
 //   admin site /           → index.html (admin, /test, /pair), and privacy.html and terms.html
 //                            (/privacy, /terms: filled in by docker/30-legal-pages.sh)
 //   car host /car/         → play.html (the Emby car player) and inject.js (loaded by
 //                            Emby's own page). nginx strips the /car prefix.
-// base './' keeps every asset URL relative, so the same files work under both.
+//   Immich car host        → play.html and immich-inject.js under /_backseatfin/
+//                            (immich-host.conf.template).
+// base './' keeps every asset URL relative, so the same files work under all of them.
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
@@ -25,10 +27,11 @@ export default defineConfig({
         privacy: path.resolve(import.meta.dirname, 'privacy.html'),
         terms: path.resolve(import.meta.dirname, 'terms.html'),
         inject: path.resolve(import.meta.dirname, 'src/inject/main.ts'),
+        'immich-inject': path.resolve(import.meta.dirname, 'src/immich/inject.ts'),
       },
       output: {
-        // Emby's page references /car/inject.js by a fixed name (no hash).
-        entryFileNames: (chunk) => (chunk.name === 'inject' ? 'inject.js' : 'assets/[name]-[hash].js'),
+        // Emby's page (/car/inject.js) and Immich's reference these by a fixed name (no hash).
+        entryFileNames: (chunk) => (['inject', 'immich-inject'].includes(chunk.name) ? '[name].js' : 'assets/[name]-[hash].js'),
       },
     },
   },

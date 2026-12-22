@@ -1,0 +1,40 @@
+# Mount under /etc/nginx/templates only for an Immich car host. Caddy sends the
+# player assets and document navigations here, and sends API requests to Immich.
+server {
+  listen 8081;
+  access_log off;
+
+  location = /_backseatfin/play.html {
+    alias /usr/share/nginx/html/play.html;
+    add_header Cache-Control "no-cache";
+  }
+  location = /_backseatfin/immich-inject.js {
+    alias /usr/share/nginx/html/immich-inject.js;
+    add_header Cache-Control "no-cache";
+  }
+  location ^~ /_backseatfin/assets/ {
+    alias /usr/share/nginx/html/assets/;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+  }
+  location ^~ /_backseatfin/vendor/ {
+    alias /usr/share/nginx/html/vendor/;
+    add_header Cache-Control "no-cache";
+  }
+  location ^~ /_backseatfin/ {
+    return 404;
+  }
+
+  location / {
+    set $immich ${IMMICH_URL};
+    proxy_pass $immich;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+    proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+    proxy_set_header Accept-Encoding "";
+    proxy_set_header If-None-Match "";
+    proxy_set_header If-Modified-Since "";
+    proxy_hide_header Cache-Control;
+    add_header Cache-Control "no-cache";
+    sub_filter '</head>' '<script type="module" src="/_backseatfin/immich-inject.js" data-car="$http_x_backseatfin_immich_car"></script></head>';
+  }
+}

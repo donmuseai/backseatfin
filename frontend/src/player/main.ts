@@ -3,5 +3,9 @@
 // can do it instead.
 import { startPlayer, startTube } from './start'
 
-if (new URLSearchParams(window.location.search).has('yt')) void startTube()
+const params = new URLSearchParams(window.location.search)
+if (params.has('immich') && window.location.pathname.startsWith('/_backseatfin/')) {
+  void import('./sources/immich').then(({ startImmich }) => startImmich(params))
+}
+else if (params.has('yt')) void startTube()
 else void startPlayer('Emby', { backend: true })

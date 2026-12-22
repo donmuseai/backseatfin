@@ -16,6 +16,8 @@ export interface CarVideoSource {
   /** The WebSocket stream may have B-frames (passed through from YouTube): the decoder
    * must reorder frames. Our own encodes never do. */
   reorder?: boolean
+  /** An engine shipped only with this source, outside the shared player bundle. */
+  engineFactory?: EngineFactory
   /** Seconds; NaN if unknown. */
   duration: number
   /** Where playback starts (e.g. Emby's resume position). */
@@ -48,6 +50,7 @@ export type EngineFactory = (
 export const defaultEngineFactory: EngineFactory = (kind, canvas, url, cb, headers, opts) => {
   if (kind === 'webcodecs') return Promise.resolve(createWebCodecsEngine(canvas, url, cb, opts))
   if (kind === 'hls') return Promise.resolve(createHlsEngine(canvas, url, cb, headers))
+  if (kind === 'file') return Promise.reject(new Error('File playback requires a source engine'))
   return createJsmpegEngine(canvas, url, cb)
 }
 
@@ -446,7 +449,8 @@ export class CarVideoElement extends HTMLElement {
         if (live()) this.dispatchEvent(new CustomEvent('cues', { detail: cues }))
       },
     }
-    CarVideoElement.engineFactory(kind, this.#canvas, source.url(at, kind), callbacks, source.headers?.(), { reorder: source.reorder }).then(
+    const createEngine = source.engineFactory ?? CarVideoElement.engineFactory
+    createEngine(kind, this.#canvas, source.url(at, kind), callbacks, source.headers?.(), { reorder: source.reorder }).then(
       (engine) => {
         if (!live()) return engine.destroy()
         this.#engine = engine

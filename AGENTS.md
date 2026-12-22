@@ -830,6 +830,32 @@ hand, with Undo.
 5. Progress goes to Emby as the viewer (start / every 10 s / pause / stopped, and
    `sendBeacon` when leaving), so resume points and "watched" match other clients.
 
+## Immich car host (prototype)
+
+Play in Immich's video viewer opens our player, which plays Immich's own MP4/MOV playback
+file: no transcoding, no BackseatFin server, no Immich API key (`docs/immich.md`).
+
+- **Host** (`frontend/immich-host.conf.template`, nginx on `:8081`): not in the image, mounted
+  under `/etc/nginx/templates/`. One setting, `IMMICH_URL` (Immich's internal origin, no
+  trailing slash). The reverse proxy sends it only document requests, which get the
+  `immich-inject.js` script tag (`sub_filter`), and `/_backseatfin/*` (`play.html`, assets);
+  `/api` and the rest go straight to Immich on the same origin, so Immich checks every
+  request with the browser's own session.
+- **Which browsers:** off until `?backseatfin=on` (localStorage `backseatfin:immich-car`,
+  `off` undoes it), or decided by the proxy for a whole hostname with the request header
+  `X-BackseatFin-Immich-Car: on|off`, which wins. Share links are left alone.
+- **Hand-off** (`src/immich/inject.ts`, built to the fixed name `immich-inject.js`): a tap on
+  Immich's `media-play-button` opens `/_backseatfin/play.html?immich=<asset>&t=` as a
+  full-screen iframe layer; Back posts `backseatfin:close`. Like `inject.js` it must be one
+  standalone file: it imports nothing, and nothing imports it (`check-inject.mjs`).
+- **Player:** `sources/immich.ts` (loaded only for `/_backseatfin/` + `?immich=`) with its own
+  engine through `PlaybackSource.engineFactory`: `engines/file-engine.ts` reads the file by
+  range requests with mediabunny (MPL-2.0, in its own chunk; license in `public/vendor/`),
+  ≤ 12 s ahead, into the shared WebCodecs pipeline (`pushVideo`/`pushAudio`,
+  `startPosition`). Any codec the browser decodes, AAC-LC sound or none. `fixedQuality`: no
+  quality levels or advice.
+- No personal hosts in code: addresses only through `IMMICH_URL` and the user's own proxy.
+
 ## HDR and Dolby Vision
 
 Untreated, HDR10 plays washed out and Dolby Vision profile 5 plays purple/green: P5 has
@@ -1034,7 +1060,8 @@ English first, then Chinese. A test checks the Chinese table has every key.
 - A 401/403 for "not signed in yet" (see the fail2ban contract), or for anything Google
   refused (409/503 with a reason instead).
 - Gating car-only behaviour on the User-Agent (the car's UA has no "Tesla" token).
-- Imports in `src/inject/` beyond `./parse` (it must build to one standalone file).
+- Imports in `src/inject/` beyond `./parse`, or any in `src/immich/inject.ts` (each must build
+  to one standalone file).
 - The Jellyfin plugin acting in a browser nobody chose (car hostname or car mode).
 - Unbounded ffmpeg: every stream goes through `StreamService`'s slot cap.
 - Personal hostnames, addresses, paths or IDs in code, docs or tests: use

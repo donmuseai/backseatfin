@@ -86,6 +86,8 @@ export interface PipelineOptions {
   /** The stream may have B-frames (decode order ≠ display order): let the decoder
    * reorder instead of asking it to output each frame at once. */
   reorder?: boolean
+  /** File input: decode from the preceding keyframe, then present from this time. */
+  startPosition?: number
 }
 
 /** Counters a pipeline's input adds to the statistics. */
@@ -106,6 +108,8 @@ export interface InputStats {
  * bytes; it is the engine the player sees. */
 export interface Pipeline extends StreamEngine {
   push(bytes: Uint8Array): void
+  pushVideo(sample: VideoSample, config: VideoDecoderConfig): void
+  pushAudio(sample: AudioSample): void
   /** End of input: emit what the demuxer still holds. */
   flush(): void
   /** Seconds the stream's first picture lies *after* the requested start (negative:
@@ -187,7 +191,7 @@ export function createPipeline(canvas: HTMLCanvasElement, cb: EngineCallbacks, o
   let lastReceived: number | null = null // pts of the newest video received
   let fedUpTo = Number.NEGATIVE_INFINITY // pts of the newest video handed to the decoder
   let lastAudioEnd: number | null = null // where the newest sound received ends
-  let codec = ''
+  let videoConfig: VideoDecoderConfig | undefined
   let decoderResets = 0
   let audioJumps = 0
   const frames: VideoFrame[] = [] // decoded, waiting for their time
@@ -339,7 +343,7 @@ export function createPipeline(canvas: HTMLCanvasElement, cb: EngineCallbacks, o
         const key = pending.findLastIndex((p) => p.chunk.type === 'key' && p.dts <= now + DECODE_AHEAD_S)
         if (key >= 0) {
           videoDecoder.reset() // drops everything queued inside the decoder
-          videoDecoder.configure({ codec, optimizeForLatency: !opts.reorder })
+          videoDecoder.configure(videoConfig!)
           for (const f of frames.splice(0)) f.close()
           decodeStarted.clear()
           retireVideo(key)
@@ -393,13 +397,16 @@ export function createPipeline(canvas: HTMLCanvasElement, cb: EngineCallbacks, o
   }
   videoDecoder.addEventListener('dequeue', pump)
 
-  const onVideo = (s: VideoSample) => {
+  const onVideo = (s: VideoSample, config?: VideoDecoderConfig) => {
+    if (destroyed) return
     if (videoDecoder.state === 'unconfigured') {
       if (!s.key) return // a decoder must start on a keyframe
       // optimizeForLatency: output each frame as soon as it's decoded. Only without
       // B-frames — with them, frames must wait for later ones to come out in order.
-      codec = avcCodecString(s.data) ?? H264_CODEC
-      videoDecoder.configure({ codec, optimizeForLatency: !opts.reorder })
+      videoConfig = config
+        ? { ...config, optimizeForLatency: !opts.reorder }
+        : { codec: avcCodecString(s.data) ?? H264_CODEC, optimizeForLatency: !opts.reorder }
+      videoDecoder.configure(videoConfig)
     }
     lastReceived = Math.max(lastReceived ?? s.pts, s.pts)
     pending.push({
@@ -485,6 +492,7 @@ export function createPipeline(canvas: HTMLCanvasElement, cb: EngineCallbacks, o
     description: config.asc,
   })
   const onAudio = (s: AudioSample) => {
+    if (destroyed) return
     firstAudioPts ??= s.pts
     configureAudio(s.config)
     const duration = Math.round((AAC_FRAME_SAMPLES / s.config.sampleRate) * 1e6)
@@ -523,7 +531,7 @@ export function createPipeline(canvas: HTMLCanvasElement, cb: EngineCallbacks, o
     const key = pending.findLastIndex((p) => p.chunk.type === 'key' && p.chunk.timestamp / 1e6 <= target)
     if ((key >= 0 || back) && videoDecoder.state === 'configured') {
       videoDecoder.reset()
-      videoDecoder.configure({ codec, optimizeForLatency: !opts.reorder })
+      videoDecoder.configure(videoConfig!)
       decodeStarted.clear()
       retireVideo(key)
       if (!back) skippedChunks += Math.max(0, key)
@@ -561,7 +569,13 @@ export function createPipeline(canvas: HTMLCanvasElement, cb: EngineCallbacks, o
       const full = frames.length + videoDecoder.decodeQueueSize >= MAX_QUEUED_FRAMES
       if (((buffered >= START_LEAD_S || full) && soundKnown) || performance.now() - firstDecodedAt > START_MAX_WAIT_MS) {
         const preroll = firstAudioPts != null ? firstAudioPts - firstPts : 0
-        if (preroll > 0.1 && preroll < MAX_PREROLL_S && (lastReceived ?? 0) > firstAudioPts!) {
+        if (opts.startPosition != null) {
+          const start = Math.max(firstPts, opts.startPosition)
+          anchor(start)
+          if (start > firstPts) jumpTo(start)
+          firstPts = start
+          startOffset = start - opts.startPosition
+        } else if (preroll > 0.1 && preroll < MAX_PREROLL_S && (lastReceived ?? 0) > firstAudioPts!) {
           const start = firstAudioPts!
           anchor(start)
           jumpTo(start) // the picture before the sound is decoded and dropped
@@ -643,7 +657,7 @@ export function createPipeline(canvas: HTMLCanvasElement, cb: EngineCallbacks, o
       audioScheduled: audioScheduledCount,
       videoWidth: drawnCount ? canvas.width : 0,
       videoHeight: drawnCount ? canvas.height : 0,
-      codec,
+      codec: videoConfig?.codec,
       fps: recent.length / 2,
       bytesReceived: bytesTotal,
       receiveKbps: Math.round((windowBytes * 8) / span),
@@ -668,6 +682,8 @@ export function createPipeline(canvas: HTMLCanvasElement, cb: EngineCallbacks, o
   }
 
   const pipeline: Pipeline = {
+    pushVideo: onVideo,
+    pushAudio: onAudio,
     push: (bytes) => {
       if (destroyed) return
       if (starved) lastFrameAt = performance.now() // data still coming: not a stall

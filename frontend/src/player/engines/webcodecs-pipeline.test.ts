@@ -173,3 +173,21 @@ it('the new picture never replaces frames already handed to the decoder', () => 
   // already: it's skipped (the picture waits for a later keyframe), never fed out of order.
   expect(video.inputs.slice(fed).every((t) => t > newest)).toBe(true)
 })
+
+it("a file's own frames go to a decoder set up with the file's config, from a keyframe on", () => {
+  const configure = vi.spyOn(FakeVideoDecoder.prototype, 'configure')
+  const canvas = { getContext: () => null, dataset: {} } as unknown as HTMLCanvasElement
+  const cb = { onFirstFrame() {}, onError() {}, onAudioLocked() {} }
+  const p = (pipeline = createPipeline(canvas, cb as never, { reorder: true, startPosition: 10 }))
+  const config = { codec: 'hvc1.1.6.L123.B0', description: new Uint8Array([1, 2, 3]) }
+  const data = new Uint8Array([0, 0, 0, 1])
+  p.pushVideo({ pts: 8.9, dts: 8.9, key: false, data }, config)
+  expect(configure).not.toHaveBeenCalled()
+  p.pushVideo({ pts: 9, dts: 9, key: true, data }, config)
+  expect(configure).toHaveBeenCalledExactlyOnceWith({ ...config, optimizeForLatency: false })
+  expect(FakeVideoDecoder.last.inputs).toEqual([9e6])
+  expect(p.stats().codec).toBe(config.codec)
+  p.destroy()
+  p.pushVideo({ pts: 9.1, dts: 9.1, key: false, data }, config) // a read still in flight
+  expect(FakeVideoDecoder.last.inputs).toEqual([9e6])
+})
