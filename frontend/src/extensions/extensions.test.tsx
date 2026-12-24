@@ -11,6 +11,7 @@ import { CarVideoElement } from '@/player/car-video'
 import type { EngineCallbacks, StreamEngine } from '@/player/engines/types'
 import type { PlaybackSource } from '@/player/source'
 import { addressHere, extensionSource, RESERVED_PARAMS, startExtension, upNextOf } from '@/player/extension'
+import { takeReturn } from '@/player/returning'
 import { createWrapper } from '@/test/render'
 
 // The app and the player built with the example extension (src/extensions/example).
@@ -48,15 +49,18 @@ const HELLO = 'Videos from example.com'
 
 it('home has a source switch, YouTube first, that leads to the extension and back', async () => {
   open('/')
-  const pick = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Video source' })
-  expect(Array.from(pick.options, (o) => o.text)).toEqual(['YouTube', 'Example Videos'])
-  expect(pick.value).toBe('/')
-  fireEvent.change(pick, { target: { value: '/example' } })
+  const pick = within(await screen.findByRole('navigation', { name: 'Video source' }))
+  expect(pick.getAllByRole('link').map((l) => l.textContent)).toEqual(['YouTube', 'Example Videos'])
+  expect(pick.getByRole('link', { current: 'page' }).textContent).toBe('YouTube')
+  fireEvent.click(pick.getByRole('link', { name: 'Example Videos' }))
   expect(await screen.findByRole('heading', { name: HELLO })).toBeTruthy()
   expect(window.location.pathname).toBe('/example')
-  const there = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Video source' })
-  expect(there.value).toBe('/example')
-  fireEvent.change(there, { target: { value: '/' } })
+  const there = within(screen.getByRole('navigation', { name: 'Video source' }))
+  expect(there.getByRole('link', { current: 'page' }).textContent).toBe('Example Videos')
+  // The app's own chips, for its sections.
+  const chips = within(screen.getByRole('navigation', { name: 'Sections' }))
+  expect(chips.getAllByRole('link').map((l) => l.textContent)).toEqual(['New', 'Popular'])
+  fireEvent.click(there.getByRole('link', { name: 'YouTube' }))
   expect(await screen.findByRole('link', { name: 'BackseatFin' })).toBeTruthy()
 })
 
@@ -84,6 +88,9 @@ it('plays it, with the way back in this app only', async () => {
   window.history.replaceState(null, '', '/play?example=first&back=/example')
   await startExtension(extensionSource(new URLSearchParams(window.location.search))!)
   expect(document.querySelector('car-video')).toBeTruthy()
+  // Back is a page load here: the player tells the app that it's a return.
+  document.querySelector<HTMLElement>('.cm-top button')!.click()
+  expect(takeReturn()).toBe(true)
   document.body.replaceChildren()
   // What the source refuses is said, and Back never leaves the app.
   window.history.replaceState(null, '', '/play?example=NOT-ONE&back=//evil.example.org')

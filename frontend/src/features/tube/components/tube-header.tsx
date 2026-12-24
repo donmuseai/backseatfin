@@ -1,10 +1,8 @@
 import { ArrowLeft, Search, X } from 'lucide-react'
-import { type FormEvent, type ReactNode, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 
 import { SettingsButton } from '@/components/settings-button'
-import { SourceSwitch } from '@/components/source-switch'
 import { Button } from '@/components/ui/button'
-import { Link } from '@/components/ui/link'
 import { goBack, navigate } from '@/lib/router'
 
 import { useResolveLink } from '../api/use-browse'
@@ -14,14 +12,12 @@ import { SearchPill } from './search-pill'
 
 const LOOKS_LIKE_LINK = /(?:youtube\.com|youtu\.be)\//i
 
-/** The top bar: back (or the app's name on the home screen), search, settings. Typing
- * a pasted YouTube link opens what it points at. `compact` swaps the search box for a
- * small search button (home, video page), leaving the middle to `nav` (home's chips). */
-export function TubeHeader({ query = '', showBack = true, compact = false, nav, autoFocus = false }: {
+/** What's in the bar of the YouTube screens after home (HomePage has its own): back, search,
+ * settings. Typing a pasted YouTube link opens what it points at. `compact` swaps the search
+ * box for a small search button (video page). */
+export function TubeHeader({ query = '', compact = false, autoFocus = false }: {
   query?: string
-  showBack?: boolean
   compact?: boolean
-  nav?: ReactNode
   autoFocus?: boolean
 }) {
   const { t } = useTubeT()
@@ -45,23 +41,14 @@ export function TubeHeader({ query = '', showBack = true, compact = false, nav, 
   }
 
   return (
-    <header className="sticky top-0 z-10 -mx-4 flex flex-col gap-1 bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+    <>
       <div className="flex items-center gap-3">
-        {showBack ? (
-          <Button size="icon-car" variant="ghost" aria-label={t('back')} onClick={goBack}>
-            <ArrowLeft aria-hidden />
-          </Button>
-        ) : (
-          <>
-            <Link href="/" className="shrink-0 px-2 text-xl font-bold whitespace-nowrap">
-              Backseat<span className="text-brand">Fin</span>
-            </Link>
-            <SourceSwitch />
-          </>
-        )}
+        <Button size="icon-car" variant="ghost" aria-label={t('back')} onClick={goBack}>
+          <ArrowLeft aria-hidden />
+        </Button>
         {compact ? (
           <>
-            {nav ?? <div className="flex-1" />}
+            <div className="flex-1" />
             <SearchPill />
           </>
         ) : (
@@ -89,6 +76,6 @@ export function TubeHeader({ query = '', showBack = true, compact = false, nav, 
       </div>
       {resolve.isPending && <p role="status" className="px-20 text-sm text-muted-foreground">{t('openingLink')}</p>}
       {linkError && <p role="alert" className="px-20 text-sm text-destructive">{t('notLink')}</p>}
-    </header>
+    </>
   )
 }
