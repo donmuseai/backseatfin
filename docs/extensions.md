@@ -191,6 +191,53 @@ React or the screens.
 and the tests. The folder can be anywhere; `@/…`, React, TanStack Query and Lucide come from
 the app. The app's build doesn't type-check it.
 
+### The privacy page
+
+`/privacy` tells people what this server stores, sends and asks for. **An extension that
+stores, sends or asks for anything new must have a section there, and a change to any of that
+must update the section**, or the page is untrue. Say what is stored, who gets what, how long
+it's kept and how to delete it.
+
+The sections are in a file of their own, **`privacy.ts` next to the module `BSF_EXTENSIONS`
+names**. `index.ts` doesn't import it: the build reads it, and the text stays out of the app's
+JavaScript.
+
+```ts
+// privacy.ts
+import type { PrivacySection } from '@/extensions/types'
+
+export const privacySections: PrivacySection[] = [
+  {
+    id: 'example',
+    updated: '2026-12-24',
+    en: {
+      heading: 'Example Videos',
+      body: [
+        'When you watch Example Videos, this server stores:',
+        ['which of its videos you watched, and when;', 'where you stopped in each.'],
+        'example.com gets this server’s address and which video is asked for, not who asked. What is stored here is kept until your profile is removed. Questions: @@CONTACT_EN@@',
+      ],
+    },
+    zh: { heading: 'Example Videos', body: [/* the same in Chinese */] },
+  },
+]
+```
+
+- **Both languages are required.** In `body`, a string is a paragraph and a list of strings a
+  bulleted list. It's plain text: HTML in it shows as written, and there are no links.
+- **`updated`** is the day the text last changed. The page's "last updated" shows the latest
+  date it has, its own or a section's.
+- **It's built in**: `npm run build` writes the sections into `privacy.html`, in both
+  languages, right after what BackseatFin itself stores. They're there without JavaScript and
+  without the server. A section with something missing stops the build.
+- **The operator**: `@@OPERATOR_EN@@`, `@@OPERATOR_ZH@@`, `@@CONTACT_EN@@` and `@@CONTACT_ZH@@`
+  work in the text as on the rest of the page: the web image fills in `BSF_OPERATOR_NAME` and
+  `BSF_OPERATOR_CONTACT` at each start. Any other `@@…@@` stops the build.
+- **Without a `privacy.ts`** the build says that the extension has no privacy section. One that
+  really adds nothing exports an empty list.
+- **Several extensions**: one `privacy.ts` that joins their lists, like the module.
+- It runs in Node, not in a browser: import types and other text only.
+
 ## Images
 
 The server image, with the package installed:

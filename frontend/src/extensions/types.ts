@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react' // types only: the player loads the extensions' module too
 
+import type { PrivacySection } from '@/legal/privacy-sections'
 import type { components } from '@/lib/api/schema'
 import type { EngineKind } from '@/player/engines/types'
 import type { Lang } from '@/player/i18n'
@@ -15,6 +16,10 @@ export interface ExtensionModule {
   settingsCards: ExtensionCard[]
   playerSources: ExtensionPlayerSource[]
 }
+
+/** What it stores, sends or asks for, for /privacy: `privacySections` of the `privacy.ts` next
+ * to that module, which doesn't import it (the text isn't for the app's JavaScript). */
+export type { PrivacySection }
 
 /** An entry of home's source switch, shown once there's more than YouTube. */
 export interface HomeSource {
