@@ -3,6 +3,7 @@ one is skipped whole. Entry points are faked; the extension is tests/example_ext
 
 import asyncio
 import logging
+import re
 from dataclasses import replace
 from importlib.metadata import EntryPoint
 
@@ -137,6 +138,30 @@ def test_its_source_plays(host, install):
         _play(host.streams, "other:a1")
 
 
+def test_a_streams_start_is_timed_in_the_log_without_its_id_or_address(host, install, caplog):
+    install(example=EXAMPLE)
+    load_extensions(FastAPI(), host)
+    caplog.clear()
+
+    class Slow:
+        chunks = [b"1", b"2", b"3"]
+
+        async def stream(self, spec):
+            await asyncio.sleep(0.05)
+            for chunk in self.chunks:
+                yield chunk
+
+    host.streams._transcoder = Slow()
+    with caplog.at_level(logging.INFO):
+        assert _play(host.streams, "example:a1secret") == [b"1", b"2", b"3"]
+        Slow.chunks = []  # nothing came out: nothing to time
+        assert _play(host.streams, "example:a1secret") == []
+    [line] = [r.getMessage() for r in caplog.records if r.name == "app.stream.service"]  # once a stream, not per chunk
+    found = re.fullmatch(r"stream start: example first byte (\d+\.\d\d) s after resolve", line)
+    assert found and 0.04 <= float(found[1]) < 5
+    assert "a1secret" not in caplog.text and "http" not in caplog.text and "media.example.com" not in caplog.text
+
+
 def test_a_source_learns_the_signed_in_profile_never_one_from_the_request(host, owner_client, owner, monkeypatch):
     seen = []
 
@@ -165,7 +190,20 @@ def test_a_link_to_its_video_can_be_sent_to_the_car(host, install):
     install(example=EXAMPLE)
     load_extensions(FastAPI(), host)
     card = asyncio.run(host.links.resolve("Look! https://videos.example.com/watch/a1?part=2"))
-    assert (card.source, card.id, card.part) == ("example", "example:a1", 2)
+    assert (card.source, card.id, card.part, card.part_count) == ("example", "example:a1", 2, 12)
+
+
+def test_its_resume_point_is_used_and_no_source_has_two(host, install, session_factory):
+    install(example=EXAMPLE)
+    load_extensions(FastAPI(), host)
+    with session_factory() as s:
+        s.add(ExampleWatched(profile_id=1, video_id="a1", position_seconds=90))
+        s.commit()
+        assert host.links.resume_position(s, 1, "example", "example:a1", None) == 90
+        assert host.links.resume_position(s, 1, "other", "example:a1", None) is None
+    for source in ("example", "youtube", "No Name"):
+        with pytest.raises(ValueError):
+            ExtensionContext("second", host).add_resume_point(source, lambda *_: None)
 
 
 def test_its_image_host_is_allowed(host, install):
