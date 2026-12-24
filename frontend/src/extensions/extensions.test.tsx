@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import App from '@/App'
 import { sources } from '@/extensions/example'
+import { useExampleList, useExampleRemoval } from '@/extensions/example/list'
 import { inboxPlayHref } from '@/extensions/inbox'
 import { HttpError } from '@/player/api'
 import { CarVideoElement } from '@/player/car-video'
@@ -228,4 +229,57 @@ it('a source this build does not know is left out of the car', async () => {
   const banner = await screen.findByRole('status', { name: 'Sent from your phone' })
   expect(within(banner).getByRole('heading', { name: 'A YouTube One' })).toBeTruthy()
   expect(screen.queryByText('From Elsewhere')).toBeNull()
+})
+
+it("the example's list: several removed in one call, one that stays, and Undo", async () => {
+  open('/example/list')
+  fireEvent.click(await screen.findByRole('button', { name: 'Select' }))
+  for (const n of [1, 3]) fireEvent.click(screen.getByRole('checkbox', { name: `Example ${n}` }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove from playlist (2)' }))
+  const sheet = within(screen.getByRole('dialog', { name: 'Remove 2 videos from My example list?' }))
+  expect(sheet.getByText('Made up: nothing is removed anywhere.')).toBeTruthy()
+  fireEvent.click(sheet.getByRole('button', { name: 'Remove' }))
+  await screen.findByText('Removing 2…')
+  await screen.findByText("1 couldn't be removed (locked)")
+  expect(screen.queryByRole('link', { name: 'Example 1' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Example 3' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(await screen.findByRole('link', { name: 'Example 1' })).toBeTruthy()
+})
+
+it("the example's list: what the first Undo left out comes back with the second", async () => {
+  open('/example/list')
+  fireEvent.click(await screen.findByRole('button', { name: 'Select' }))
+  for (const n of [1, 5]) fireEvent.click(screen.getByRole('checkbox', { name: `Example ${n}` }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove from playlist (2)' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }))
+  await screen.findByText('Removed 2 videos')
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await screen.findByText("1 couldn't be put back (busy)")
+  expect(screen.getByRole('link', { name: 'Example 1' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Example 5' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(await screen.findByRole('link', { name: 'Example 5' })).toBeTruthy()
+  expect(screen.getAllByRole('link', { name: /^Example \d/ }).map((a) => a.textContent)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `Example ${n}`))
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+})
+
+it("the example's video: removed from the list by hand, and back", async () => {
+  open('/example/list?video=ex2')
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove from My example list' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }))
+  await screen.findByText('Removed from My example list')
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(await screen.findByRole('button', { name: 'Remove from My example list' })).toBeTruthy()
+})
+
+it("the example's video removed twice (the first answer was lost): Undo puts it back in its place", async () => {
+  const { result } = renderHook(() => ({ list: useExampleList().data, one: useExampleRemoval('ex2') }), { wrapper: createWrapper() })
+  const ids = () => result.current.list?.videos.map((v) => v.id)
+  await waitFor(() => expect(ids()).toHaveLength(6))
+  await act(() => result.current.one.remove())
+  await waitFor(() => expect(ids()).not.toContain('ex2'))
+  const again = await act(() => result.current.one.remove())
+  await act(() => result.current.one.undo(again))
+  await waitFor(() => expect(ids()).toEqual(['ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'ex6']))
 })

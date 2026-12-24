@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
-import { UNDO_MS } from '@/features/tube/components/undo-toast'
+import { UNDO_MS } from '@/components/removal/undo-toast'
 import { createWrapper } from '@/test/render'
 
 import { TubeVideoScreen } from './tube-video-screen'
@@ -114,6 +114,32 @@ it.each([
   expect(alert.textContent).toContain(text)
   expect(Boolean(within(alert).queryByRole('link', { name: 'Open Settings' }))).toBe(settings)
   expect(screen.queryByRole('status')).toBeNull()
+})
+
+it.each([
+  ['the connection drops', () => HttpResponse.error()],
+  ['the proxy gives up', () => new HttpResponse('Gateway Timeout', { status: 504 })],
+])('%s: the video may be gone, or back; its page is read again, and that Undo is over', async (_, noAnswer) => {
+  const pageReads = () => calls.filter((c) => c.startsWith('video')).length
+  const removeIt = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from Road trip' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }))
+  }
+  server.use(
+    http.delete('*/api/tube/playlists/:pid/items/:vid', noAnswer, { once: true }),
+    http.post('*/api/tube/removals/:id/undo', noAnswer, { once: true }),
+  )
+  show('playlist:PLroad')
+  await removeIt()
+  expect((await screen.findByRole('alert')).textContent).toBe('No answer came from the server: the video may have been removed.')
+  await waitFor(() => expect(pageReads()).toBe(2))
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+
+  await removeIt()
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  expect((await screen.findByRole('alert')).textContent).toBe('No answer came from the server: the video may be back in the playlist.')
+  await waitFor(() => expect(pageReads()).toBe(3))
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
 })
 
 it('a private playlist whose name is gone is called "Private playlist"', async () => {
