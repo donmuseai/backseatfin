@@ -39,8 +39,10 @@ def _set_cookie(
     response.set_cookie(name, token, max_age=max_age, httponly=True, secure=secure, samesite="none" if secure else "lax", path="/")
     if secure:
         # CHIPS: partitioned third-party cookie, for browsers that block unpartitioned ones in iframes.
-        cookies = response.headers.get_list("set-cookie")
-        response.headers.set_list("set-cookie", [c + "; Partitioned" if c.startswith(name + "=") else c for c in cookies])
+        response.raw_headers = [
+            (k, v + b"; Partitioned" if k == b"set-cookie" and v.startswith((name + "=").encode()) else v)
+            for k, v in response.raw_headers
+        ]
 
 
 def _session_out(session: Session, p: Principal) -> SessionOut:
