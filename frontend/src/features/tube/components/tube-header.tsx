@@ -8,6 +8,7 @@ import { goBack, navigate } from '@/lib/router'
 import { useResolveLink } from '../api/use-browse'
 import { channelPath, playlistPath, videoPath } from '../lib/format'
 import { useTubeT } from '../lib/strings'
+import { ArabicKeyboard } from './arabic-keyboard'
 import { SearchPill } from './search-pill'
 
 const LOOKS_LIKE_LINK = /(?:youtube\.com|youtu\.be)\//i
@@ -23,6 +24,7 @@ export function TubeHeader({ query = '', compact = false, autoFocus = false }: {
   const { t } = useTubeT()
   const [text, setText] = useState(query)
   const [linkError, setLinkError] = useState(false)
+  const [arabic, setArabic] = useState(false)
   const resolve = useResolveLink()
 
   const submit = (e: FormEvent) => {
@@ -70,10 +72,20 @@ export function TubeHeader({ query = '', compact = false, autoFocus = false }: {
                 <X aria-hidden />
               </Button>
             )}
+            <Button type="button" size="icon-lg" variant="ghost" className="rounded-full text-xl" aria-label="Arabic keyboard" aria-pressed={arabic} onClick={() => setArabic((a) => !a)}>
+              ع
+            </Button>
           </form>
         )}
         <SettingsButton />
       </div>
+      {arabic && !compact && (
+        <ArabicKeyboard
+          onKey={(ch) => setText((v) => v + ch)}
+          onBackspace={() => setText((v) => [...v].slice(0, -1).join(''))}
+          onSubmit={() => { const q = text.trim(); if (q) navigate(`/search?${new URLSearchParams({ q })}`) }}
+        />
+      )}
       {resolve.isPending && <p role="status" className="px-20 text-sm text-muted-foreground">{t('openingLink')}</p>}
       {linkError && <p role="alert" className="px-20 text-sm text-destructive">{t('notLink')}</p>}
     </>
