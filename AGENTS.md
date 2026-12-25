@@ -334,7 +334,8 @@ count are in memory by design.
   (`add_link_resolver`, 8 s each, a failing one is skipped). The row's key has no source, so
   an extension's id that looks like YouTube's is refused there. 422 `{reason}`: `no_link`,
   `not_video`, `failed`, or `refused` with an extension's own `source` and `code`
-  (`LinkRefusedError`), worded by its app half (`inbox.refusal`). `position_seconds` is read
+  (`LinkRefusedError`), worded by its app half (`inbox.refusal`), else by the error's own
+  `words` per language (also the Telegram bot's), else in English. `position_seconds` is read
   anew each time: YouTube's from the history, an extension's from its `add_resume_point`;
   Play starts there.
   **`/api/tube/send` and `/api/tube/inbox…` are aliases for one release** (`tube/inbox_routes.py`,
@@ -419,7 +420,8 @@ count are in memory by design.
   end. What the card would say about the list goes along in sessionStorage, for the
   next page's exact address only (any other page drops it: another list), and shows there for 8 s (`up-next.ts: createEndToast`, from `listEndFor`). A replay or a seek after
   the end stops it. A video of the list
-  that fails (load error or stream error) offers "Play the next one" (`offerNext`): a
+  that fails (load error or stream error) offers "Play the next one" (`offerNext`; an
+  extension's load error too, from its player module's `upNext` export): a
   button, never an automatic skip (owner's choice). Playlist entries with no title
   (videos YouTube hides as unavailable) are dropped in `adapter.py: _is_video`.
 - Frontend: `features/tube/` (`api/` hooks + `keys.ts`, `components/`, `lib/` with its
@@ -495,7 +497,7 @@ hand, with Undo.
   each only there, rows keep their place while on screen), then the link field and the rest.
   `needs_google` is a line leading to `/settings#google` (`google-line.tsx`); a `null` title
   reads "Private playlist" (`format.ts: playlistTitle`; the player's own i18n).
-- Remove after play: a video turning finished (`history.is_finished`, false → true,
+- Remove after play: a video turning finished (`core/watched.py: is_finished`, also for extensions, false → true,
   wherever it was played) queues a `PlaylistRemoval` for each of the profile's followed
   playlists with the switch on that hold it (`PlaylistItem`); the local row goes at once
   (and a pending removal keeps it out on re-reads). Run at once in a task, retried by

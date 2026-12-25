@@ -44,7 +44,8 @@ export interface InboxHooks {
   /** Its page in the app: a path one of the routes matches. */
   open: (video: InboxVideo) => string
   /** Its link resolver's own refusals (`LinkRefusedError`), by their code, for the phone:
-   * one or two sentences. undefined: "This can't be sent to the car." */
+   * one or two sentences. undefined: the server half's `words`, else "This can't be sent to the
+   * car." */
   refusal?: (code: string, lang: Lang) => string | undefined
 }
 
@@ -75,8 +76,14 @@ export interface ExtensionPlayerSource {
    * loads): shown with Retry, never retried by itself. undefined: "<server> blocked the server
    * for a moment. Try again in a minute." */
   blocked?: (reason: string, lang: Lang) => string | undefined
-  load: () => Promise<{ default: CreateSource }>
+  /** Its player module: `default` makes the source of a video, and `upNext` says what follows one
+   * that couldn't be made. */
+  load: () => Promise<{ default: CreateSource; upNext?: NextAfter }>
 }
+
+/** What plays after a video that failed to load (`default` threw, so there is no
+ * `PlaybackSource` to ask), offered as a button. null: nothing. */
+export type NextAfter = (item: string, params: URLSearchParams) => ReturnType<NonNullable<PlaybackSource['upNext']>>
 
 /** `item` is the parameter's value as it stands in the address: check it. Throw the player's
  * `HttpError` for a failed request (401 is worded as signed out). */
