@@ -18,7 +18,7 @@ export function ArabicKeyboard({ onKey, onBackspace, onSubmit }: {
   const keyCls =
     'flex h-14 min-w-0 flex-1 items-center justify-center rounded-xl bg-muted text-2xl outline-none active:bg-foreground active:text-background focus-visible:ring-3 focus-visible:ring-ring/50'
   return (
-    <div dir="rtl" className="flex flex-col gap-2 px-1 pt-2" aria-label="Arabic keyboard">
+    <div className="flex flex-col gap-2 px-1 pt-2" aria-label="Arabic keyboard">
       {ROWS.map((row, i) => (
         <div key={i} className="flex gap-2">
           {row.map((ch) => (
