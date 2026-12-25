@@ -5,14 +5,14 @@ import { API_PREFIX } from './net'
  * name), tappable cards that start that video in this player. */
 export async function showRelated(videoId: string) {
   const controller = document.querySelector('.cm-controller') as HTMLElement | null
-  if (controller) controller.style.height = '62vh'
+  if (controller) controller.style.height = '52vh'
   document.documentElement.style.overflow = 'auto'
   document.body.style.overflow = 'auto'
   document.body.style.height = 'auto'
 
   const section = document.createElement('section')
-  section.style.cssText = 'padding:16px;color:#fff;font-family:system-ui'
-  section.innerHTML = '<h2 style="font-size:22px;margin:4px 0 14px">Related videos</h2><div data-related style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px"></div>'
+  section.style.cssText = 'padding:10px 14px;color:#fff;font-family:system-ui'
+  section.innerHTML = '<h2 style="font-size:20px;margin:2px 0 10px">Related videos</h2><div data-related style="display:flex;gap:14px;overflow-x:auto;padding-bottom:8px"></div>'
   document.body.append(section)
   const grid = section.querySelector('[data-related]') as HTMLElement
 
@@ -25,7 +25,7 @@ export async function showRelated(videoId: string) {
     for (const v of results.videos.filter((x) => x.id !== videoId).slice(0, 18)) {
       const a = document.createElement('a')
       a.href = `/play?${new URLSearchParams({ yt: v.id, back: `/v/${encodeURIComponent(videoId)}` })}`
-      a.style.cssText = 'color:#fff;text-decoration:none;display:block'
+      a.style.cssText = 'color:#fff;text-decoration:none;display:block;flex:0 0 220px'
       const img = v.thumbnail_url
         ? `<img src="${API_PREFIX}/api/tube/image?u=${encodeURIComponent(v.thumbnail_url)}${token ? `&dt=${encodeURIComponent(token)}` : ''}" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#222" loading="lazy">`
         : ''
