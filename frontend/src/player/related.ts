@@ -1,9 +1,9 @@
-import { fetchTubeSearch, fetchTubeVideo } from './api'
+import { fetchTubeSearch } from './api'
 import { API_PREFIX } from './net'
 
 /** Related videos under the player: more from the same channel (search by channel
  * name), tappable cards that start that video in this player. */
-export async function showRelated(videoId: string) {
+export async function showRelated(videoId: string, query: string) {
   const controller = document.querySelector('.cm-controller') as HTMLElement | null
   if (controller) controller.style.height = '52vh'
   document.documentElement.style.overflow = 'auto'
@@ -17,9 +17,8 @@ export async function showRelated(videoId: string) {
   const grid = section.querySelector('[data-related]') as HTMLElement
 
   try {
-    const page = (await fetchTubeVideo(videoId)) as unknown as { video?: { channel_name?: string; title?: string } }
-    const q = page.video?.channel_name || page.video?.title || ''
-    if (!q) return
+    if (!query) return
+    const q = query
     const results = await fetchTubeSearch(q)
     const token = window.localStorage.getItem('bsf_device_token')
     for (const v of results.videos.filter((x) => x.id !== videoId).slice(0, 18)) {

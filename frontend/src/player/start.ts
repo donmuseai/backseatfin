@@ -104,7 +104,7 @@ export async function startTube() {
     // Asked with the list: the answer says whether it's one of the profile's own playlists.
     const source = await createYoutubeSource(params.item, await pickEngine(), list)
     mountPlayer(source, params, { upNext, listEnd: listEnd(list, source.page), listEndFor: endedBefore })
-    void showRelated(params.item)
+    void showRelated(params.item, source.page.video.channel_name || source.page.video.title)
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 0
     if (status === 401) return showMessage('signedOut', server, {}, '/')
