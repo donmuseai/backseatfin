@@ -91,7 +91,7 @@ def require_owner(p: Principal = Depends(require_auth)) -> Principal:
 
 def require_player(request: Request, session: Session = Depends(get_session)) -> Principal:
     p = resolve_player_principal(
-        request.headers.get("x-api-key"), request.cookies.get(COOKIE_NAME) or request.headers.get("x-device-token"),
+        request.headers.get("x-api-key"), request.cookies.get(COOKIE_NAME) or request.headers.get("x-device-token") or request.query_params.get("dt"),
         request.cookies.get(PLAYER_COOKIE_NAME), session,
     )
     if not is_valid(p):

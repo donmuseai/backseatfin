@@ -31,7 +31,10 @@ export function formatAgo(iso: string, lang: Lang, now = Date.now()): string {
 }
 
 /** A YouTube image through our server (the car never talks to Google for pictures). */
-export const imageUrl = (url: string) => `${API_PREFIX}/api/tube/image?u=${encodeURIComponent(url)}`
+export const imageUrl = (url: string) => {
+  const token = window.localStorage.getItem('bsf_device_token')
+  return `${API_PREFIX}/api/tube/image?u=${encodeURIComponent(url)}${token ? `&dt=${encodeURIComponent(token)}` : ''}`
+}
 
 /** `list`: what plays next when this video ends ("playlist:<id>", or "shelf:<id>" for a
  * followed playlist's home row). */
