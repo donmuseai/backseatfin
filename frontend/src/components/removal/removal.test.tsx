@@ -160,13 +160,40 @@ it.each([
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
 })
 
-it('with progress, a dropped connection says what it did before', async () => {
-  progress = async () => null
-  remove.mockRejectedValue(new TypeError('Failed to fetch'))
+it.each<[string, () => Error]>([
+  ['the connection drops', () => new TypeError('Failed to fetch')],
+  ...[408, 500, 502, 504, 524].map((status) => [`a bare ${status}`, () => new ApiError(status, 'x')] as [string, () => Error]),
+])('%s: followed when there is progress, else read again at once', async (_, error) => {
+  progress = async () => ({ done: 1, total: 2 })
+  remove.mockRejectedValue(error())
+  const view = show()
+  removeWatched()
+  expect((await screen.findByRole('alert')).textContent).toContain('may still be working on it')
+  expect(reread).not.toHaveBeenCalled()
+  view.unmount()
+  progress = undefined
   show()
   removeWatched()
-  expect((await screen.findByRole('alert')).textContent).toContain('Failed to fetch')
+  expect((await screen.findByRole('alert')).textContent).toContain('some of the videos may have been changed')
+  expect(reread).toHaveBeenCalledTimes(1)
+})
+
+it('"none is running" from before the answer was lost is not the end of the batch', async () => {
+  const ask = vi.fn(async () => null as { done: number; total: number } | null)
+  progress = ask
+  let drop!: (e: unknown) => void
+  remove.mockImplementation(() => new Promise((_, reject) => (drop = reject)))
+  show()
+  removeWatched()
+  await waitFor(() => expect(ask).toHaveBeenCalled()) // asked before the server began
+  ask.mockResolvedValue({ done: 1, total: 2 })
+  await act(async () => drop(new TypeError('Failed to fetch')))
+  await screen.findByRole('alert')
+  const asked = ask.mock.calls.length
+  await waitFor(() => expect(ask.mock.calls.length).toBeGreaterThan(asked), { timeout: 3000 })
   expect(reread).not.toHaveBeenCalled()
+  ask.mockResolvedValue(null)
+  await waitFor(() => expect(reread).toHaveBeenCalledTimes(1), { timeout: 3000 })
 })
 
 it('a second Undo gets the first one’s answer, and says how many it is putting back', async () => {

@@ -229,12 +229,15 @@ count are in memory by design.
 
 - `tube/worker.py: FeedRefreshLoop`: every `FEED_REFRESH_INTERVAL_SECONDS` re-reads
   every channel and playlist at least one profile follows (each once, however many
-  follow it), runs the due playlist removals (Google), then prunes the image cache.
+  follow it), runs the due playlist removals (Google), prunes the image cache, then runs the
+  added steps (`add_step`): loading ffmpeg again (below) and the extensions'.
 - ffmpeg is loaded before the first play (`FfmpegTranscoder.warm_up`): its first start in a
   fresh container reads ~400 MB from disk (it links ~200 libraries), ~3 s (measured on a home server;
   ~0.07 s after that). `ffmpeg -version`, and the HDR one when there is one, runs in the background at server
-  start and again in every refresh round, since the system may drop it from memory. Low priority;
-  a failure is one WARNING. One INFO line gives the seconds, later ones only when it had gone cold.
+  start and again in every refresh round, since the system may drop it from memory. Low priority
+  (`nice`, best-effort I/O at its lowest), but not the idle I/O class: a play that comes meanwhile needs
+  the same files, and would wait for reads that a busy disk keeps putting off. A failure is one
+  WARNING. One INFO line gives the seconds, later ones only when it was slow or gone from memory.
 - The container drops to `PUID:PGID` (`backend/entrypoint.sh`, default 1000:1000) after
   updating yt-dlp (`YTDLP_AUTO_UPDATE`). The update installs `yt-dlp[default]` with its
   dependencies, never `--no-deps yt-dlp`: each release needs one exact `yt-dlp-ejs` (the JS
@@ -243,8 +246,9 @@ count are in memory by design.
   download has a timeout: an install killed halfway leaves a yt-dlp the app can't import.
   `pip check`'s result is logged after it. At startup `tube/ytdlp_version.py` logs both versions, as a
   WARNING when they don't match (`tests/test_ytdlp_version.py` checks the command too).
-- Each stream logs one INFO line, `stream start: <kind> first byte <s> s after resolve`
-  (`stream/service.py`; the source's kind only, no id or address).
+- Each stream logs one INFO line, `stream start: <kind> first byte <s> s after resolve, resolved in
+  <s> s` (`stream/service.py`; the source's kind only, no id or address). The second is from the
+  request on: the wait for a slot, and a retry after a bot check, are in it.
 - Streams: `-re` paced; the WS route closes the generator with `aclosing` so ffmpeg dies
   with the socket. Every URL input gets `-reconnect` (`_RECONNECT`): YouTube resets long
   connections, and without it a reset on the sound input left silent video playing on. Emby input = the original file via `/Videos/{id}/stream?static=true`
@@ -491,8 +495,9 @@ hand, with Undo.
   removed first**: a `position` was read just before its video went, so only that order
   puts them all back in place. `GET /playlists/{id}/batch` = progress (in memory), asked
   once a second. Quota: ~51 units a video, so 50 and their Undo are half of a day's 10,000.
-  Both requests can outlast a proxy's 60 s: `nginx.conf` gives them 10 min. Cut off anyway
-  (502/504), the page says so and is read again once `/batch` says it's over (no Undo).
+  Both requests can outlast a proxy's 60 s: `nginx.conf` gives them 10 min. No answer
+  anyway (a proxy's 502/504/408/524, a dropped connection, a bare 5xx): the page says so and is
+  read again once `/batch` says it's over (no Undo).
   - The page's `owned` shows "Select" and "Remove watched (N)" (`finished`: the listed
     videos watched to the end, most recently watched first, so the first 50 go). The page
     on screen changes by the results, it isn't read again (YouTube could still give the
