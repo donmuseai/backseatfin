@@ -4,6 +4,7 @@ import { YOUTUBE_BLOCKED } from '@/lib/api/blocked'
 import { fetchTubeNext, fetchTubeVideo, HttpError } from './api'
 import { pickEngine } from './engines/detect'
 import { currentT, mountPlayer, showMessage } from './page'
+import { showRelated } from './related'
 import { readPlayerParams, readTubeParams } from './params'
 import type { PlaybackSource } from './source'
 import { createBackseatfinSource } from './sources/backseatfin'
@@ -103,6 +104,7 @@ export async function startTube() {
     // Asked with the list: the answer says whether it's one of the profile's own playlists.
     const source = await createYoutubeSource(params.item, await pickEngine(), list)
     mountPlayer(source, params, { upNext, listEnd: listEnd(list, source.page), listEndFor: endedBefore })
+    void showRelated(params.item)
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 0
     if (status === 401) return showMessage('signedOut', server, {}, '/')

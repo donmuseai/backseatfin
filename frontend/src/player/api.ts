@@ -135,3 +135,7 @@ export function reportTubeProgress(videoId: string, positionSeconds: number, dur
     () => {},
   )
 }
+
+type TubeSearch = components['schemas']['TubeSearchOut']
+export const fetchTubeSearch = (q: string) =>
+  call<TubeSearch>('GET', `/api/tube/search?${new URLSearchParams({ q, kind: 'videos' })}`)
