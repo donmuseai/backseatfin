@@ -30,7 +30,11 @@ export const api = createClient<paths>({
   baseUrl: window.location.origin + API_PREFIX,
   // Resolve fetch per call instead of capturing it at import time, so anything that
   // wraps fetch later (MSW in tests) is honored.
-  fetch: (request) => globalThis.fetch(request),
+  fetch: (request) => {
+    const token = window.localStorage.getItem('bsf_device_token')
+    if (token) request.headers.set('x-device-token', token)
+    return globalThis.fetch(request)
+  },
 })
 
 /** openapi-fetch returns {data, error, response}; turn failures into thrown ApiErrors

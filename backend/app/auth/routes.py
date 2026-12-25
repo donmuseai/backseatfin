@@ -64,7 +64,7 @@ def get_session_info(request: Request, session: Session = Depends(get_session)):
     """Always 200 — "not signed in" is a normal state for a fresh car browser, and must
     not look like a failed login to fail2ban. A stale/revoked cookie is reported as
     unauthenticated and cleared."""
-    p = resolve_principal(request.headers.get("x-api-key"), request.cookies.get(COOKIE_NAME), session)
+    p = resolve_principal(request.headers.get("x-api-key"), request.cookies.get(COOKIE_NAME) or request.headers.get("x-device-token"), session)
     if not is_valid(p):
         return SessionOut(authenticated=False)
     assert p is not None
@@ -136,7 +136,7 @@ def poll_pairing(pairing_id: str, request: Request, response: Response, session:
             session, token, request.headers.get("user-agent", ""), _signed_in_device(request, session),
         )
         _set_cookie(request, response, token)
-    return PairingStatus(status=state)  # type: ignore[arg-type]
+    return PairingStatus(status=state, token=token)  # type: ignore[arg-type]
 
 
 @router.post("/pairings/approve", response_model=DeviceOut)

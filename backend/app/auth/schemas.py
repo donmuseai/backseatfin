@@ -29,6 +29,9 @@ class PairingStarted(BaseModel):
 
 class PairingStatus(BaseModel):
     status: Literal["pending", "approved", "expired"]
+    # For cross-site iframe embedding where cookies are blocked: client stores it
+    # (partitioned localStorage) and sends it as x-device-token.
+    token: str | None = None
 
 
 class PairingApprove(BaseModel):

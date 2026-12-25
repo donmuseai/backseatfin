@@ -9,5 +9,7 @@ export function wsUrl(
   location: Pick<Location, 'protocol' | 'host'> = window.location,
   prefix: string = API_PREFIX,
 ): string {
-  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${prefix}${pathWithQuery}`
+  const token = window.localStorage.getItem('bsf_device_token')
+  const sep = pathWithQuery.includes('?') ? '&' : '?'
+  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${prefix}${pathWithQuery}${token ? `${sep}dt=${encodeURIComponent(token)}` : ''}`
 }

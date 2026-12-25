@@ -70,7 +70,7 @@ def claimant_for(p: Principal) -> Claimant:
 
 
 def require_auth(request: Request, session: Session = Depends(get_session)) -> Principal:
-    p = resolve_principal(request.headers.get("x-api-key"), request.cookies.get(COOKIE_NAME), session)
+    p = resolve_principal(request.headers.get("x-api-key"), request.cookies.get(COOKIE_NAME) or request.headers.get("x-device-token"), session)
     if not is_valid(p):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not authenticated")
     assert p is not None
@@ -91,7 +91,7 @@ def require_owner(p: Principal = Depends(require_auth)) -> Principal:
 
 def require_player(request: Request, session: Session = Depends(get_session)) -> Principal:
     p = resolve_player_principal(
-        request.headers.get("x-api-key"), request.cookies.get(COOKIE_NAME),
+        request.headers.get("x-api-key"), request.cookies.get(COOKIE_NAME) or request.headers.get("x-device-token"),
         request.cookies.get(PLAYER_COOKIE_NAME), session,
     )
     if not is_valid(p):
@@ -103,7 +103,7 @@ def require_player(request: Request, session: Session = Depends(get_session)) ->
 def require_ws_player(websocket: WebSocket, session: Session = Depends(get_session)) -> Principal:
     # Same-origin WebSocket handshakes carry cookies, so the car needs nothing extra.
     p = resolve_player_principal(
-        websocket.headers.get("x-api-key"), websocket.cookies.get(COOKIE_NAME),
+        websocket.headers.get("x-api-key"), websocket.cookies.get(COOKIE_NAME) or websocket.query_params.get("dt"),
         websocket.cookies.get(PLAYER_COOKIE_NAME), session,
     )
     if not is_valid(p):

@@ -26,7 +26,7 @@ export function usePairingStatus(pairingId: string | undefined) {
       const status = await unwrap(
         api.GET('/api/auth/pairings/{pairing_id}', { params: { path: { pairing_id: pairingId! } } }),
       )
-      if (status.status === 'approved') await qc.invalidateQueries({ queryKey: SESSION_KEY })
+      if (status.status === 'approved') { if (status.token) window.localStorage.setItem('bsf_device_token', status.token); await qc.invalidateQueries({ queryKey: SESSION_KEY }) }
       if (status.status === 'expired') await qc.refetchQueries({ queryKey: PAIRING_START })
       return status
     },
