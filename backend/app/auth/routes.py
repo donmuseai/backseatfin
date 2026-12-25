@@ -34,7 +34,9 @@ def _set_cookie(
     # Behind a reverse proxy → nginx the app sees plain http; trust the forwarded proto so the
     # cookie is Secure in production but still usable on the LAN over http.
     secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
-    response.set_cookie(name, token, max_age=max_age, httponly=True, secure=secure, samesite="lax", path="/")
+    # SameSite=None+Secure so the session survives inside a cross-site iframe (DrivePlay tab);
+    # plain-http LAN keeps lax (None requires Secure).
+    response.set_cookie(name, token, max_age=max_age, httponly=True, secure=secure, samesite="none" if secure else "lax", path="/")
 
 
 def _session_out(session: Session, p: Principal) -> SessionOut:
