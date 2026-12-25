@@ -152,8 +152,8 @@ export interface MountOptions {
   }
   /** What plays when this video ends (YouTube from a list), or null at the list's end. */
   upNext?: () => Promise<{ title: string; play(): void } | null>
-  /** Played from a list: what the end says about the profile's own playlists (removed
-   * by the switch, with Undo, or "Remove from … & play next"). */
+  /** Played from a list: what the end says about it (removed by itself, with Undo, or
+   * "Remove from … & play next"). */
   listEnd?: ListEnd
   /** The source's words for its own `*_blocked` reasons. */
   blocked?: BlockedText
@@ -356,6 +356,7 @@ export function mountPlayer(source: PlaybackSource, params: PlayerParams, opts: 
   video.addEventListener('playing', () => {
     updateStatus()
     errorPanel.hidden = true
+    stopped = false // played again after its end: that end is reported too
     if (!started) {
       started = true
       source.report('start', video.currentTime, choice())

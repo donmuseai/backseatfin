@@ -483,6 +483,10 @@ hand, with Undo.
   `POST /api/tube/removals/{id}/undo` (re-inserted at the kept `position`).
 - By hand: `DELETE /api/tube/playlists/{id}/items/{video_id}`, synchronous; an error
   changes nothing. `GET /videos/{id}?list=` says `list_owned`.
+- The end of a video in the player: `player/list-end.ts` (`ListEnd`) is what `up-next.ts` shows for
+  any source. YouTube's is made by `own-playlist.ts`, an extension's is `PlaybackSource.listEnd`
+  (`extension.ts: listEndOf`). No answer: it says that it isn't known, and the
+  button stays (Undo too, unlike `RemoveOne`): `remove` and `undo` must both be safe to ask twice.
 - **Several at once** (`google_batches.py`; the playlist page only): `POST
   /api/tube/playlists/{id}/items/remove {video_ids}`, 1–50 different ids (else 422), one
   after the other inside the request (it goes on when the browser leaves), the removal
@@ -493,8 +497,8 @@ hand, with Undo.
   Each removed video is a `PlaylistRemoval` with the batch's `batch_id`. `POST
   /api/tube/removals/batches/{batch_id}/undo` runs the single undo over them, **the last
   removed first**: a `position` was read just before its video went, so only that order
-  puts them all back in place. `GET /playlists/{id}/batch` = progress (in memory), asked
-  once a second. Quota: ~51 units a video, so 50 and their Undo are half of a day's 10,000.
+  puts them all back in place. `GET /playlists/{id}/batch` = progress (in memory, from before
+  Google is asked whose the playlist is), asked once a second. Quota: ~51 units a video, so 50 and their Undo are half of a day's 10,000.
   Both requests can outlast a proxy's 60 s: `nginx.conf` gives them 10 min. No answer
   anyway (a proxy's 502/504/408/524, a dropped connection, a bare 5xx): the page says so and is
   read again once `/batch` says it's over (no Undo).
@@ -710,8 +714,9 @@ hand, with Undo.
      - The start lead counts as met when the decoded-frame cap is full: at 60 fps the
        24-frame cap holds 0.4 s < `START_LEAD_S`, so every start used to wait out
        `START_MAX_WAIT_MS` (1.5 s).
-     - 4 s with no new frame means the end (within 10 s of the runtime) or a dropped
-       connection, which resumes in place. 20 s without a first frame is an error.
+     - 4 s with no new frame means the end (within 10 s of the runtime; under 100 s, in its
+       last tenth, at least 2 s: `endSlack`) or a dropped connection, which resumes in
+       place. 20 s without a first frame is an error.
      - **Loading box** (`player/loading.ts`): while waiting for a picture (start, seek,
      rebuffer, reconnect) the page shows what it's doing and for how long (server
      preparing / receiving / buffering / reconnecting, from bytes and frames so far), the
