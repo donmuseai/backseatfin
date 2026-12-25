@@ -5,7 +5,7 @@ import { API_PREFIX } from './net'
  * name), tappable cards that start that video in this player. */
 export async function showRelated(videoId: string, query: string) {
   const controller = document.querySelector('.cm-controller') as HTMLElement | null
-  if (controller) controller.style.height = '52vh'
+  if (controller) controller.style.height = '46vh'
   document.documentElement.style.overflow = 'auto'
   document.body.style.overflow = 'auto'
   document.body.style.height = 'auto'
@@ -24,7 +24,7 @@ export async function showRelated(videoId: string, query: string) {
     for (const v of results.videos.filter((x) => x.id !== videoId).slice(0, 18)) {
       const a = document.createElement('a')
       a.href = `/play?${new URLSearchParams({ yt: v.id, back: `/v/${encodeURIComponent(videoId)}` })}`
-      a.style.cssText = 'color:var(--cm-fg);text-decoration:none;display:block;flex:0 0 220px'
+      a.style.cssText = 'color:var(--cm-fg);text-decoration:none;display:block;flex:0 0 190px'
       const img = v.thumbnail_url
         ? `<img src="${API_PREFIX}/api/tube/image?u=${encodeURIComponent(v.thumbnail_url)}${token ? `&dt=${encodeURIComponent(token)}` : ''}" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:var(--cm-panel)" loading="lazy">`
         : ''
