@@ -70,7 +70,7 @@ def claimant_for(p: Principal) -> Claimant:
 
 
 def require_auth(request: Request, session: Session = Depends(get_session)) -> Principal:
-    p = resolve_principal(request.headers.get("x-api-key"), request.cookies.get(COOKIE_NAME) or request.headers.get("x-device-token"), session)
+    p = resolve_principal(request.headers.get("x-api-key"), request.cookies.get(COOKIE_NAME) or request.headers.get("x-device-token") or request.query_params.get("dt"), session)
     if not is_valid(p):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not authenticated")
     assert p is not None
