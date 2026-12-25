@@ -363,6 +363,44 @@ car-video {
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
 
+/* An overlay's options: each group's name beside its choices, all in line. Narrower than this,
+   the names stay above. */
+.cm-rows {
+  display: grid;
+  gap: 8px;
+  margin-top: -4px; /* closer to its switch; three rows then fit the car's window */
+}
+
+.cm-rows .cm-options {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 481px) {
+  .cm-rows {
+    grid-template-columns: fit-content(112px) 1fr;
+    align-items: center;
+  }
+
+  .cm-rows section {
+    display: contents;
+  }
+
+  .cm-sheet .cm-rows h2 {
+    min-width: 72px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--cm-fg);
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+}
+
 .cm-option {
   min-height: 48px;
   padding: 6px 12px;
@@ -524,6 +562,19 @@ car-video {
   height: auto;
   aspect-ratio: 420 / 112;
   margin-bottom: 8px;
+}
+
+/* A source's own overlay (overlay.ts), on the free part of the picture. Before the rest of the
+   page in the document, so all of that is drawn over it. */
+.cm-overlay {
+  position: fixed;
+  overflow: hidden;
+  contain: strict;
+}
+
+.cm-overlay,
+.cm-overlay * {
+  pointer-events: none !important;
 }
 
 .cm-captions {
