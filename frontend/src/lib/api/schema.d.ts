@@ -1430,6 +1430,7 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "approved" | "expired";
+            /** Token */
             token?: string | null;
         };
         /** PlaybackItemOut */
