@@ -37,6 +37,10 @@ def _set_cookie(
     # SameSite=None+Secure so the session survives inside a cross-site iframe (DrivePlay tab);
     # plain-http LAN keeps lax (None requires Secure).
     response.set_cookie(name, token, max_age=max_age, httponly=True, secure=secure, samesite="none" if secure else "lax", path="/")
+    if secure:
+        # CHIPS: partitioned third-party cookie, for browsers that block unpartitioned ones in iframes.
+        cookies = response.headers.get_list("set-cookie")
+        response.headers.set_list("set-cookie", [c + "; Partitioned" if c.startswith(name + "=") else c for c in cookies])
 
 
 def _session_out(session: Session, p: Principal) -> SessionOut:
