@@ -28,7 +28,12 @@ export class HttpError extends Error {
 async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API_PREFIX}${path}`, {
     method,
-    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    headers: {
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      ...(window.localStorage.getItem('bsf_device_token')
+        ? { 'x-device-token': window.localStorage.getItem('bsf_device_token')! }
+        : {}),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin',
   })
