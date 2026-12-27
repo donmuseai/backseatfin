@@ -12,6 +12,14 @@ export function CookiesScreen() {
         const r = await fetch('/api/tube/cookies', { method: 'PUT', body: await f.arrayBuffer() })
         setMsg(`${r.status} ${await r.text()}`)
       }} />
+      <button onClick={async () => {
+        const r = await fetch('/api/tube/oauth/signin', { method: 'POST' })
+        setMsg(await r.text())
+      }}>Start TV sign-in</button>
+      <button onClick={async () => {
+        const r = await fetch('/api/tube/oauth/status')
+        setMsg(await r.text())
+      }}>Sign-in status</button>
       <p>{msg}</p>
     </main>
   )
