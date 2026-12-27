@@ -35,6 +35,15 @@ async def oauth_status():
     return r.json()
 
 
+@router.get("/oauth/manifest")
+async def oauth_manifest(id: str):
+    import httpx
+    async with httpx.AsyncClient(timeout=30) as c:
+        r = await c.get("http://127.0.0.1:4417/manifest", params={"id": id})
+    d = r.json()
+    return {"status": r.status_code, "has_hls": bool(d.get("hls")), "title": d.get("title"), "error": d.get("error"), "formats": d.get("formats")}
+
+
 @router.put("/cookies")
 async def upload_cookies(request: Request):
     """Install a Netscape cookies.txt for yt-dlp (bot-check workaround). Auth required."""
