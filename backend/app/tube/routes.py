@@ -1,6 +1,6 @@
 """Browsing YouTube: search, links, videos, channels, playlists, images."""
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlmodel import Session
 
 from app.auth.deps import current_profile, require_auth
@@ -20,9 +20,9 @@ router = APIRouter(prefix="/api/tube", tags=["tube"], dependencies=[Depends(requ
 
 
 @router.put("/cookies")
-async def upload_cookies(file: UploadFile = File(...)):
+async def upload_cookies(request: Request):
     """Install a Netscape cookies.txt for yt-dlp (bot-check workaround). Auth required."""
-    data = await file.read()
+    data = await request.body()
     if b"youtube.com" not in data or len(data) > 200_000:
         raise HTTPException(400, "not a YouTube cookies file")
     import os
