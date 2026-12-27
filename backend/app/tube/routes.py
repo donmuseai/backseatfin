@@ -46,11 +46,15 @@ async def oauth_manifest(id: str, client: str = "TV"):
 
 @router.get("/oauth/companion")
 async def oauth_companion(id: str, itag: int = 18):
-    import httpx
-    async with httpx.AsyncClient(timeout=60, follow_redirects=False) as c:
-        r = await c.get("http://127.0.0.1:8282/companion/latest_version", params={"id": id, "itag": itag})
-    loc = r.headers.get("location", "")
-    return {"status": r.status_code, "log": open("/tmp/companion.log").read()[-500:] if __import__("os").path.exists("/tmp/companion.log") else "no log", "location_host": loc.split("/")[2] if "://" in loc else loc[:80], "body": r.text[:200]}
+    import httpx, os
+    log = open("/tmp/companion.log").read()[-800:] if os.path.exists("/tmp/companion.log") else "no log"
+    try:
+        async with httpx.AsyncClient(timeout=60, follow_redirects=False) as c:
+            r = await c.get("http://127.0.0.1:8282/companion/latest_version", params={"id": id, "itag": itag})
+        loc = r.headers.get("location", "")
+        return {"status": r.status_code, "log": log, "location_host": loc.split("/")[2] if "://" in loc else loc[:80], "body": r.text[:200]}
+    except Exception as e:
+        return {"status": 0, "error": str(e), "log": log}
 
 
 @router.put("/cookies")
