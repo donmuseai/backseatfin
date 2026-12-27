@@ -36,10 +36,10 @@ async def oauth_status():
 
 
 @router.get("/oauth/manifest")
-async def oauth_manifest(id: str):
+async def oauth_manifest(id: str, client: str = "TV"):
     import httpx
     async with httpx.AsyncClient(timeout=30) as c:
-        r = await c.get("http://127.0.0.1:4417/manifest", params={"id": id})
+        r = await c.get("http://127.0.0.1:4417/manifest", params={"id": id, "client": client})
     d = r.json()
     return {"status": r.status_code, "has_hls": bool(d.get("hls")), "title": d.get("title"), "error": d.get("error"), "formats": d.get("formats")}
 
