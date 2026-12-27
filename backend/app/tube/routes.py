@@ -50,7 +50,7 @@ async def oauth_companion(id: str, itag: int = 18):
     async with httpx.AsyncClient(timeout=60, follow_redirects=False) as c:
         r = await c.get("http://127.0.0.1:8282/companion/latest_version", params={"id": id, "itag": itag})
     loc = r.headers.get("location", "")
-    return {"status": r.status_code, "location_host": loc.split("/")[2] if "://" in loc else loc[:80], "body": r.text[:200]}
+    return {"status": r.status_code, "log": open("/tmp/companion.log").read()[-500:] if __import__("os").path.exists("/tmp/companion.log") else "no log", "location_host": loc.split("/")[2] if "://" in loc else loc[:80], "body": r.text[:200]}
 
 
 @router.put("/cookies")
