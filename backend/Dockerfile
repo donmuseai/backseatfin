@@ -34,6 +34,8 @@ RUN printf 'Types: deb\nURIs: https://repo.jellyfin.org/debian\nSuites: trixie\n
     && rm -rf /var/lib/apt/lists/* /tmp/intel
 COPY --from=deno /deno /usr/local/bin/deno
 COPY --from=node-src /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-src /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
 COPY --from=bgutil-build /bgutil/server /app/bgutil-server
 RUN apt-get update && apt-get install -y --no-install-recommends libcairo2 libpango-1.0-0 libjpeg62-turbo libgif7 librsvg2-2 libpixman-1-0 wget && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /usr/local/lib/yt-dlp-plugins \
@@ -48,6 +50,7 @@ RUN poetry config virtualenvs.create false \
     && poetry install --no-interaction --no-ansi --no-root
 
 COPY . .
+RUN mkdir -p /app/yt-oauth && cp /app/yt_oauth.mjs /app/yt-oauth/ && cd /app/yt-oauth && npm init -y >/dev/null && npm i youtubei.js --no-audit --no-fund >/dev/null
 
 # The entrypoint drops to PUID:PGID (default 1000:1000), the owner of /app/data.
 RUN mkdir -p /app/data && ln -s /app/backseatfin-code /usr/local/bin/backseatfin-code \

@@ -19,6 +19,22 @@ from app.tube.views import BLOCKED, cards, http_error, list_playlist
 router = APIRouter(prefix="/api/tube", tags=["tube"], dependencies=[Depends(require_auth)])
 
 
+@router.post("/oauth/signin")
+async def oauth_signin():
+    import httpx
+    async with httpx.AsyncClient(timeout=20) as c:
+        r = await c.post("http://127.0.0.1:4417/signin")
+    return r.json()
+
+
+@router.get("/oauth/status")
+async def oauth_status():
+    import httpx
+    async with httpx.AsyncClient(timeout=10) as c:
+        r = await c.get("http://127.0.0.1:4417/status")
+    return r.json()
+
+
 @router.put("/cookies")
 async def upload_cookies(request: Request):
     """Install a Netscape cookies.txt for yt-dlp (bot-check workaround). Auth required."""
