@@ -28,7 +28,7 @@ from app.tube.ports import (
 
 log = logging.getLogger(__name__)
 
-_BASE = {"skip_download": True, "quiet": True, "no_warnings": True}
+_BASE = {"skip_download": True, "quiet": True, "no_warnings": True, "extractor_args": {"youtube": {"player_client": ["android_vr", "tv_embedded", "ios", "mweb"]}}}
 _FLAT = {**_BASE, "extract_flat": "in_playlist"}
 # YouTube's search filters (the "sp" parameter of its results page).
 _SEARCH_FILTER = {SearchKind.CHANNELS: "EgIQAg%3D%3D", SearchKind.PLAYLISTS: "EgIQAw%3D%3D"}
