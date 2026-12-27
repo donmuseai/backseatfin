@@ -39,9 +39,8 @@ print("websockets<%d" % (int(version("websockets").split(".")[0]) + 1))' > "$dir
 
 (while true; do HOST=127.0.0.1 PORT=8282 SERVER_SECRET_KEY=driveplaykey1234 invidious_companion >>/tmp/companion.log 2>&1; sleep 2; done &)
 (cd /app/yt-oauth && node yt_oauth.mjs >/tmp/yt-oauth.log 2>&1 &)
-(python /app/cookie_keepalive.py >/tmp/cookie-keepalive.log 2>&1 &)
 # bgutil PO-token provider for yt-dlp (YouTube bot-check workaround), local only.
-if [ -d /app/bgutil-server ]; then
+if [ -d /app/bgutil-server ] && [ "${BGUTIL:-0}" = "1" ]; then
   (cd /app/bgutil-server && PORT=4416 node build/main.js >/tmp/bgutil.log 2>&1 &)
 fi
 
