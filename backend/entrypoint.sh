@@ -37,7 +37,7 @@ print("websockets<%d" % (int(version("websockets").split(".")[0]) + 1))' > "$dir
   fi
 }
 
-(mkdir -p /app/data/companion-cache; ln -sfn /app/data/companion-cache /var/tmp/youtubei.js 2>/dev/null; while true; do HOST=127.0.0.1 PORT=8282 SERVER_SECRET_KEY=driveplaykey1234 YOUTUBE_SESSION_OAUTH_ENABLED=true JOBS_YOUTUBE_SESSION_PO_TOKEN_ENABLED=false invidious_companion >>/tmp/companion.log 2>&1; sleep 2; done &)
+(mkdir -p /app/data/companion-cache; ln -sfn /app/data/companion-cache /var/tmp/youtubei.js 2>/dev/null; while true; do HOST=127.0.0.1 PORT=8282 SERVER_SECRET_KEY=driveplaykey1234 YOUTUBE_SESSION_OAUTH_ENABLED=true invidious_companion >>/tmp/companion.log 2>&1; sleep 2; done &)
 (cd /app/yt-oauth && node yt_oauth.mjs >/tmp/yt-oauth.log 2>&1 &)
 # bgutil PO-token provider for yt-dlp (YouTube bot-check workaround), local only.
 if [ -d /app/bgutil-server ] && [ "${BGUTIL:-0}" = "1" ]; then
