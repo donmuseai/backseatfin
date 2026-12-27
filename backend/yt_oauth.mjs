@@ -33,7 +33,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === '/manifest') {
       const id = u.searchParams.get('id');
-      const info = await yt.getInfo(id, { client: u.searchParams.get('client') || 'TV' });
+      const info = await yt.getBasicInfo(id, { client: u.searchParams.get('client') || 'TV' });
       const hls = info.streaming_data?.hls_manifest_url;
       if (!hls) return send(502, { error: 'no hls manifest', formats: info.streaming_data?.formats?.length ?? 0 });
       return send(200, { hls, title: info.basic_info.title, duration: info.basic_info.duration });
