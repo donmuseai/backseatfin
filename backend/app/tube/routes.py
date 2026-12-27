@@ -44,6 +44,15 @@ async def oauth_manifest(id: str, client: str = "TV"):
     return {"status": r.status_code, "has_hls": bool(d.get("hls")), "title": d.get("title"), "error": d.get("error"), "formats": d.get("formats"), "adaptive": d.get("adaptive"), "playability": d.get("playability")}
 
 
+@router.get("/oauth/companion")
+async def oauth_companion(id: str, itag: int = 18):
+    import httpx
+    async with httpx.AsyncClient(timeout=60, follow_redirects=False) as c:
+        r = await c.get("http://127.0.0.1:8282/companion/latest_version", params={"id": id, "itag": itag})
+    loc = r.headers.get("location", "")
+    return {"status": r.status_code, "location_host": loc.split("/")[2] if "://" in loc else loc[:80], "body": r.text[:200]}
+
+
 @router.put("/cookies")
 async def upload_cookies(request: Request):
     """Install a Netscape cookies.txt for yt-dlp (bot-check workaround). Auth required."""

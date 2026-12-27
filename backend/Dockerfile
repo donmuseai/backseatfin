@@ -50,6 +50,7 @@ RUN poetry config virtualenvs.create false \
     && poetry install --no-interaction --no-ansi --no-root
 
 COPY . .
+RUN wget -qO /tmp/companion.tar.gz https://github.com/iv-org/invidious-companion/releases/download/release-master/invidious_companion-x86_64-unknown-linux-gnu.tar.gz && tar -xzf /tmp/companion.tar.gz -C /usr/local/bin/ && chmod +x /usr/local/bin/invidious_companion && rm /tmp/companion.tar.gz
 RUN mkdir -p /app/yt-oauth && cp /app/yt_oauth.mjs /app/yt-oauth/ && cd /app/yt-oauth && npm init -y >/dev/null && npm i youtubei.js --no-audit --no-fund >/dev/null
 
 # The entrypoint drops to PUID:PGID (default 1000:1000), the owner of /app/data.
