@@ -14,6 +14,7 @@ import { TubePlaylistScreen } from '@/screens/tube-playlist-screen'
 import { TubeSearchScreen } from '@/screens/tube-search-screen'
 import { TubeSendScreen } from '@/screens/tube-send-screen'
 import { TubeVideoScreen } from '@/screens/tube-video-screen'
+import { CookiesScreen } from '@/screens/cookies-screen'
 
 // Rarely opened in the car: loaded on demand, so the home screen loads less.
 const AdminScreen = lazy(() => import('@/screens/admin-screen').then((m) => ({ default: m.AdminScreen })))
@@ -31,6 +32,7 @@ function Screen() {
   if (first === 'pair') return <PairScreen />
   if (first === 'switch') return <SwitchProfileScreen />
   if (first === 'settings' && second === 'members' && /^\d+$/.test(third ?? '')) return <MemberScreen key={third} id={Number(third)} />
+  if (first === 'cookies') return <CookiesScreen />
   if (first === 'settings') return <AdminScreen />
   if (first === 'send') return <TubeSendScreen key={sharedText(params)} shared={sharedText(params)} />
   if (first === 'search') {
