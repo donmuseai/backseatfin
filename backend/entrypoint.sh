@@ -37,6 +37,11 @@ print("websockets<%d" % (int(version("websockets").split(".")[0]) + 1))' > "$dir
   fi
 }
 
+# bgutil PO-token provider for yt-dlp (YouTube bot-check workaround), local only.
+if [ -d /app/bgutil-server ]; then
+  (cd /app/bgutil-server && PORT=4416 node build/main.js >/tmp/bgutil.log 2>&1 &)
+fi
+
 if [ "$(id -u)" = "0" ]; then
   # YouTube changes its site now and then and yt-dlp catches up within days: take the
   # newest release at each start (YTDLP_AUTO_UPDATE=0 keeps the image's). Never fatal.

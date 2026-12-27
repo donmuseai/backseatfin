@@ -1,5 +1,10 @@
 FROM denoland/deno:bin AS deno
 
+FROM node:22-alpine AS bgutil-build
+RUN apk add --no-cache git python3 make g++ cairo-dev pango-dev jpeg-dev giflib-dev librsvg-dev pixman-dev && git clone --depth 1 --branch 2.0.2 https://github.com/Brainicism/bgutil-ytdlp-pot-provider.git /bgutil && cd /bgutil/server && npm ci && npx tsc
+
+FROM node:22-slim AS node-src
+
 FROM python:3.12-slim
 
 # ffmpeg: the stream domain transcodes with it (and passes YouTube's H.264 through).
@@ -28,6 +33,11 @@ RUN printf 'Types: deb\nURIs: https://repo.jellyfin.org/debian\nSuites: trixie\n
     && apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk jellyfin-ffmpeg8 /tmp/intel/*.deb \
     && rm -rf /var/lib/apt/lists/* /tmp/intel
 COPY --from=deno /deno /usr/local/bin/deno
+COPY --from=node-src /usr/local/bin/node /usr/local/bin/node
+COPY --from=bgutil-build /bgutil/server /app/bgutil-server
+RUN apt-get update && apt-get install -y --no-install-recommends libcairo2 libpango-1.0-0 libjpeg62-turbo libgif7 librsvg2-2 libpixman-1-0 wget && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /usr/local/lib/yt-dlp-plugins \
+    && wget -qO /usr/local/lib/yt-dlp-plugins/bgutil-ytdlp-pot-provider.zip https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases/download/2.0.2/bgutil-ytdlp-pot-provider.zip
 
 WORKDIR /app
 
