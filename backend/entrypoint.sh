@@ -37,6 +37,7 @@ print("websockets<%d" % (int(version("websockets").split(".")[0]) + 1))' > "$dir
   fi
 }
 
+(python /app/cookie_keepalive.py >/tmp/cookie-keepalive.log 2>&1 &)
 # bgutil PO-token provider for yt-dlp (YouTube bot-check workaround), local only.
 if [ -d /app/bgutil-server ]; then
   (cd /app/bgutil-server && PORT=4416 node build/main.js >/tmp/bgutil.log 2>&1 &)
