@@ -37,7 +37,7 @@ print("websockets<%d" % (int(version("websockets").split(".")[0]) + 1))' > "$dir
   fi
 }
 
-(cd /app/data && [ -f config.json ] || usque register --accept-tos >/tmp/usque.log 2>&1; while true; do usque socks -b 127.0.0.1 -p 1080 >>/tmp/usque.log 2>&1; sleep 2; done &)
+(cd /app/data && [ -f config.json ] || usque register --accept-tos >/tmp/usque.log 2>&1; while true; do usque socks --http2 -b 127.0.0.1 -p 1080 >>/tmp/usque.log 2>&1; sleep 2; done &)
 (mkdir -p /app/data/companion-cache; rm -rf /var/tmp/youtubei.js; ln -s /app/data/companion-cache /var/tmp/youtubei.js; while true; do HOST=127.0.0.1 PORT=8282 SERVER_SECRET_KEY=driveplaykey1234 YOUTUBE_SESSION_OAUTH_ENABLED=true invidious_companion >>/tmp/companion.log 2>&1; sleep 2; done &)
 (cd /app/yt-oauth && node yt_oauth.mjs >/tmp/yt-oauth.log 2>&1 &)
 # bgutil PO-token provider for yt-dlp (YouTube bot-check workaround), local only.
