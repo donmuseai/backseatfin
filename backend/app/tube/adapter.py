@@ -30,7 +30,8 @@ from app.tube.ports import (
 log = logging.getLogger(__name__)
 
 _COOKIES = os.environ.get("YT_COOKIES_FILE", "/app/data/cookies.txt")
-_BASE = {"skip_download": True, "quiet": True, "no_warnings": True, **({"cookiefile": _COOKIES} if os.path.exists(_COOKIES) else {}), "extractor_args": {"youtube": {"player_client": ["android_vr", "tv_embedded", "ios", "mweb"]}, "youtubepot-bgutilhttp": {"base_url": ["http://127.0.0.1:4416"]}}}
+_USE_COOKIES = os.environ.get("YT_USE_COOKIES", "0") == "1"
+_BASE = {"skip_download": True, "quiet": True, "no_warnings": True, **({"cookiefile": _COOKIES} if _USE_COOKIES and os.path.exists(_COOKIES) else {}), "extractor_args": {"youtube": {"player_client": ["android_vr", "tv_embedded", "ios", "mweb"]}, "youtubepot-bgutilhttp": {"base_url": ["http://127.0.0.1:4416"]}}}
 _FLAT = {**_BASE, "extract_flat": "in_playlist"}
 # YouTube's search filters (the "sp" parameter of its results page).
 _SEARCH_FILTER = {SearchKind.CHANNELS: "EgIQAg%3D%3D", SearchKind.PLAYLISTS: "EgIQAw%3D%3D"}
@@ -143,7 +144,7 @@ class YtDlpTube:
         ])
 
     def video(self, video_id: str, clients: Sequence[str] | None = None) -> VideoDetails:
-        opts = {**_BASE, **({"cookiefile": _COOKIES} if os.path.exists(_COOKIES) else {}), "extractor_args": {"youtube": {"player_client": list(clients)}}} if clients else _BASE
+        opts = {**_BASE, **({"cookiefile": _COOKIES} if _USE_COOKIES and os.path.exists(_COOKIES) else {}), "extractor_args": {"youtube": {"player_client": list(clients)}}} if clients else _BASE
         info = self._extract(f"https://www.youtube.com/watch?v={video_id}", opts)
         formats = [
             MediaFormat(
