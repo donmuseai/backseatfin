@@ -51,6 +51,7 @@ RUN poetry config virtualenvs.create false \
 
 COPY . .
 RUN wget -qO /tmp/companion.tar.gz https://github.com/iv-org/invidious-companion/releases/download/release-master/invidious_companion-x86_64-unknown-linux-gnu.tar.gz && tar -xzf /tmp/companion.tar.gz -C /usr/local/bin/ && chmod +x /usr/local/bin/invidious_companion && rm /tmp/companion.tar.gz
+RUN wget -qO /tmp/usque.zip https://github.com/Diniboy1123/usque/releases/download/v5.0.0/usque_5.0.0_linux_amd64.zip && python3 -c "import zipfile;zipfile.ZipFile('/tmp/usque.zip').extractall('/usr/local/bin')" && chmod +x /usr/local/bin/usque && rm /tmp/usque.zip
 RUN mkdir -p /app/yt-oauth && cp /app/yt_oauth.mjs /app/yt-oauth/ && cd /app/yt-oauth && npm init -y >/dev/null && npm i youtubei.js --no-audit --no-fund >/dev/null
 
 # The entrypoint drops to PUID:PGID (default 1000:1000), the owner of /app/data.
