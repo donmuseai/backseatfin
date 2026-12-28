@@ -47,7 +47,7 @@ async def oauth_manifest(id: str, client: str = "TV"):
 @router.get("/oauth/companion")
 async def oauth_companion(id: str, itag: int = 18):
     import httpx, os
-    _l=open("/tmp/companion.log").read(); log=_l[800:2400]+"...TAIL..."+_l[-400:] if os.path.exists("/tmp/companion.log") else "no log"
+    _l=(open("/tmp/usque.log").read() if __import__("os").path.exists("/tmp/usque.log") else "no usque")+"|"+open("/tmp/companion.log").read(); log=_l[800:2400]+"...TAIL..."+_l[-400:] if os.path.exists("/tmp/companion.log") else "no log"
     try:
         async with httpx.AsyncClient(timeout=60, follow_redirects=False) as c:
             r = await c.get("http://127.0.0.1:8282/companion/latest_version", params={"id": id, "itag": itag})
