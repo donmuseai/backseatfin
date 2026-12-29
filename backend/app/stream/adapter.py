@@ -110,7 +110,7 @@ def _url_input(spec: StreamSpec, url: str) -> list[str]:
     """One URL input with its own options: ffmpeg applies them to the next -i only, so the
     headers have to be repeated for each. They can hold credentials: never log these args."""
     headers = "".join(f"{k}: {v}\r\n" for k, v in spec.input_headers.items())
-    return [*(["-headers", headers] if headers else []), "-http_proxy", "socks5://127.0.0.1:1080", *_RECONNECT, "-i", url] if "googlevideo" in url else [*(["-headers", headers] if headers else []), *_RECONNECT, "-i", url]
+    return [*([ "-headers", headers] if headers else []), *_RECONNECT, "-i", url]
 
 
 def build_ffmpeg_args(spec: StreamSpec, fast_probe: bool = True, tone_map: ToneMapping | None = None) -> list[str]:
