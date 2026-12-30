@@ -21,8 +21,8 @@ log = logging.getLogger(__name__)
 # visionos need no JavaScript challenge either, so the first retry is the quick one.
 ATTEMPT_CLIENTS: tuple[tuple[str, ...] | None, ...] = (
     None,
-    ("mweb",),
     ("ios_producer", "visionos"),
+    ("ios_producer", "tv_downgraded"),
 )
 VIEWER_ATTEMPTS = len(ATTEMPT_CLIENTS)
 # Before attempts 2 and 3. A blocked attempt takes ~1.2 s, so three end after ~7 s.
@@ -113,7 +113,7 @@ class VideoLoader:
             attempt_started = self._clock()
             try:
                 details = await asyncio.to_thread(self._extract, video_id, clients)
-                if blocked is None or has_picture(details.formats):
+                if has_picture(details.formats):
                     return details
                 # The app that got through gave nothing the car can play, but the ones asked
                 # before were blocked: still "blocked, try again", not a video that can't start.
@@ -134,7 +134,7 @@ class VideoLoader:
                 log.info("video %s: clients %s after a bot check: %s", video_id, ",".join(clients or ()), str(e)[:200])
                 raise blocked from e
             if attempt >= self._attempts.get(video_id, 1):
-                raise blocked
+                raise blocked or TubeNoFormatsError("no playable picture")
             now = self._clock()
             delay = RETRY_DELAYS_S[attempt - 1]
             if now - started + delay + (now - attempt_started) > GIVE_UP_AFTER_S:

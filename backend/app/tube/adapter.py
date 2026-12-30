@@ -161,7 +161,7 @@ class YtDlpTube:
         ])
 
     def video(self, video_id: str, clients: Sequence[str] | None = None) -> VideoDetails:
-        opts = {**_BASE, **({"cookiefile": _COOKIES} if _USE_COOKIES and os.path.exists(_COOKIES) else {}), "extractor_args": {"youtube": {"player_client": list(clients)}}} if clients else _BASE
+        opts = {**_BASE, **({"cookiefile": _COOKIES} if _USE_COOKIES and os.path.exists(_COOKIES) else {}), "extractor_args": {**_BASE["extractor_args"], "youtube": {"player_client": list(clients)}}} if clients else _BASE
         info = self._extract(f"https://www.youtube.com/watch?v={video_id}", opts)
         formats = [
             MediaFormat(
