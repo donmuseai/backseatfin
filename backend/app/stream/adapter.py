@@ -107,10 +107,13 @@ _RECONNECT = ["-reconnect", "1", "-reconnect_on_network_error", "1", "-reconnect
 
 
 def _url_input(spec: StreamSpec, url: str) -> list[str]:
+    import os
+    _px=open("/app/data/proxy.txt").read().strip() if os.path.exists("/app/data/proxy.txt") else ""
+    _pxargs=["-http_proxy",_px] if _px and "googlevideo" in url else []
     """One URL input with its own options: ffmpeg applies them to the next -i only, so the
     headers have to be repeated for each. They can hold credentials: never log these args."""
     headers = "".join(f"{k}: {v}\r\n" for k, v in spec.input_headers.items())
-    return [*([ "-headers", headers] if headers else []), *_RECONNECT, "-i", url]
+    return [*_pxargs, *([ "-headers", headers] if headers else []), *_RECONNECT, "-i", url]
 
 
 def build_ffmpeg_args(spec: StreamSpec, fast_probe: bool = True, tone_map: ToneMapping | None = None) -> list[str]:

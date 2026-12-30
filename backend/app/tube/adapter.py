@@ -115,7 +115,7 @@ class YtDlpTube:
             try:
                 with yt_dlp.YoutubeDL({**opts,"proxy":proxy}) as ydl:
                     info = ydl.extract_info(url, download=False)
-                break
+                globals()["_PROXY"]=proxy; open("/app/data/proxy.txt","w").write(proxy); break
             except DownloadError as e:
                 last=e
                 if _is_bot_check(str(e)):
