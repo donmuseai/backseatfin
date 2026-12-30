@@ -20,8 +20,8 @@ log = logging.getLogger(__name__)
 # or a PO token: web_safari, mweb and tv don't (checked 2026-12). ios_producer and
 # visionos need no JavaScript challenge either, so the first retry is the quick one.
 ATTEMPT_CLIENTS: tuple[tuple[str, ...] | None, ...] = (
-    ("mweb",),
     None,
+    ("mweb",),
     ("ios_producer", "visionos"),
 )
 VIEWER_ATTEMPTS = len(ATTEMPT_CLIENTS)
