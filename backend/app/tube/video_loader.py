@@ -20,9 +20,9 @@ log = logging.getLogger(__name__)
 # or a PO token: web_safari, mweb and tv don't (checked 2026-12). ios_producer and
 # visionos need no JavaScript challenge either, so the first retry is the quick one.
 ATTEMPT_CLIENTS: tuple[tuple[str, ...] | None, ...] = (
+    ("mweb",),
     None,
     ("ios_producer", "visionos"),
-    ("ios_producer", "tv_downgraded"),
 )
 VIEWER_ATTEMPTS = len(ATTEMPT_CLIENTS)
 # Before attempts 2 and 3. A blocked attempt takes ~1.2 s, so three end after ~7 s.
