@@ -118,7 +118,7 @@ class YtDlpTube:
                 globals()["_PROXY"]=proxy; open("/app/data/proxy.txt","w").write(proxy); break
             except DownloadError as e:
                 last=e
-                if _is_bot_check(str(e)):
+                if _is_bot_check(str(e)) or "proxy" in str(e).lower() or "402" in str(e):
                     continue
                 kind = TubeNoFormatsError if any(wording in str(e) for wording in _NO_FORMATS) else TubeUnavailableError
                 raise kind(str(e).removeprefix("ERROR: ")) from e

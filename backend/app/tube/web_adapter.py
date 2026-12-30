@@ -66,8 +66,11 @@ class HttpTubeWeb:
         return resp.text
 
     async def url_works(self, url: str) -> bool:
+        import os
+        px=open("/app/data/proxy.txt").read().strip() if os.path.exists("/app/data/proxy.txt") else None
         try:
-            resp = await self._client.get(url, headers={"Range": "bytes=0-0"})
+            async with httpx.AsyncClient(proxy=px, timeout=10, follow_redirects=True) as c:
+                resp = await c.get(url, headers={"Range": "bytes=0-0"})
         except httpx.HTTPError as e:
             log.info("stream URL check failed: %s", type(e).__name__)
             return False
