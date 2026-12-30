@@ -31,7 +31,8 @@ log = logging.getLogger(__name__)
 
 _COOKIES = os.environ.get("YT_COOKIES_FILE", "/app/data/cookies.txt")
 _USE_COOKIES = os.environ.get("YT_USE_COOKIES", "0") == "1"
-_PROXY=os.environ.get("YT_PROXY","http://vdpogeiq:tx4mjliptras@45.38.107.97:6014")
+_PROXIES=["http://vdpogeiq:tx4mjliptras@45.38.107.97:6014","http://vdpogeiq:tx4mjliptras@38.154.185.97:6370","http://vdpogeiq:tx4mjliptras@198.46.161.42:5092","http://vdpogeiq:tx4mjliptras@64.137.10.153:5803","http://vdpogeiq:tx4mjliptras@104.164.49.38:7693","http://vdpogeiq:tx4mjliptras@23.26.71.145:5628","http://vdpogeiq:tx4mjliptras@104.239.107.47:5699","http://vdpogeiq:tx4mjliptras@23.229.19.94:8689","http://vdpogeiq:tx4mjliptras@2.57.20.2:6983","http://vdpogeiq:tx4mjliptras@198.154.89.151:6242"]
+_PROXY=_PROXIES[0]
 _BASE = {"proxy":_PROXY,"skip_download": True, "quiet": True, "no_warnings": True, **({"cookiefile": _COOKIES} if _USE_COOKIES and os.path.exists(_COOKIES) else {}), "extractor_args": {"youtubepot-bgutilhttp": {"base_url": ["http://127.0.0.1:4416"]}}}
 _FLAT = {**_BASE, "extract_flat": "in_playlist"}
 # YouTube's search filters (the "sp" parameter of its results page).
@@ -109,9 +110,24 @@ def _expiry(formats: list[MediaFormat]) -> float | None:
 
 class YtDlpTube:
     def _extract(self, url: str, opts: dict) -> dict:
+        last=None
+        for proxy in _PROXIES:
+            try:
+                with yt_dlp.YoutubeDL({**opts,"proxy":proxy}) as ydl:
+                    info = ydl.extract_info(url, download=False)
+                break
+            except DownloadError as e:
+                last=e
+                if _is_bot_check(str(e)):
+                    continue
+                kind = TubeNoFormatsError if any(wording in str(e) for wording in _NO_FORMATS) else TubeUnavailableError
+                raise kind(str(e).removeprefix("ERROR: ")) from e
+        else:
+            raise TubeBlockedError("YouTube asked the server to confirm it's not a bot") from last
+        if False:
+            pass
         try:
-            with yt_dlp.YoutubeDL(opts) as ydl:
-                info = ydl.extract_info(url, download=False)
+            pass
         except DownloadError as e:
             if _is_bot_check(str(e)):
                 raise TubeBlockedError("YouTube asked the server to confirm it's not a bot") from e
