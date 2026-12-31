@@ -31,9 +31,9 @@ log = logging.getLogger(__name__)
 
 _COOKIES = os.environ.get("YT_COOKIES_FILE", "/app/data/cookies.txt")
 _USE_COOKIES = os.environ.get("YT_USE_COOKIES", "0") == "1"
-_PROXIES=["http://vdpogeiq:tx4mjliptras@45.38.107.97:6014","http://vdpogeiq:tx4mjliptras@38.154.185.97:6370","http://vdpogeiq:tx4mjliptras@198.46.161.42:5092","http://vdpogeiq:tx4mjliptras@64.137.10.153:5803","http://vdpogeiq:tx4mjliptras@104.164.49.38:7693","http://vdpogeiq:tx4mjliptras@23.26.71.145:5628","http://vdpogeiq:tx4mjliptras@104.239.107.47:5699","http://vdpogeiq:tx4mjliptras@23.229.19.94:8689","http://vdpogeiq:tx4mjliptras@2.57.20.2:6983","http://vdpogeiq:tx4mjliptras@198.154.89.151:6242"]
-_PROXY=_PROXIES[0]
-_BASE = {"proxy":_PROXY,"skip_download": True, "quiet": True, "no_warnings": True, **({"cookiefile": _COOKIES} if _USE_COOKIES and os.path.exists(_COOKIES) else {}), "extractor_args": {"youtubepot-bgutilhttp": {"base_url": ["http://127.0.0.1:4416"]}}}
+_PROXIES=[x for x in os.environ.get("YT_PROXIES","").split(",") if x]
+_PROXY=_PROXIES[0] if _PROXIES else None
+_BASE = {**({"proxy":_PROXY} if _PROXY else {}),"skip_download": True, "quiet": True, "no_warnings": True, **({"cookiefile": _COOKIES} if _USE_COOKIES and os.path.exists(_COOKIES) else {}), "extractor_args": {"youtubepot-bgutilhttp": {"base_url": ["http://127.0.0.1:4416"]}}}
 _FLAT = {**_BASE, "extract_flat": "in_playlist"}
 # YouTube's search filters (the "sp" parameter of its results page).
 _SEARCH_FILTER = {SearchKind.CHANNELS: "EgIQAg%3D%3D", SearchKind.PLAYLISTS: "EgIQAw%3D%3D"}
