@@ -19,57 +19,6 @@ from app.tube.views import BLOCKED, cards, http_error, list_playlist
 router = APIRouter(prefix="/api/tube", tags=["tube"], dependencies=[Depends(require_auth)])
 
 
-@router.post("/oauth/signin")
-async def oauth_signin():
-    import httpx
-    async with httpx.AsyncClient(timeout=20) as c:
-        r = await c.post("http://127.0.0.1:4417/signin")
-    return r.json()
-
-
-@router.get("/oauth/status")
-async def oauth_status():
-    import httpx
-    async with httpx.AsyncClient(timeout=10) as c:
-        r = await c.get("http://127.0.0.1:4417/status")
-    return r.json()
-
-
-@router.get("/oauth/manifest")
-async def oauth_manifest(id: str, client: str = "TV"):
-    import httpx
-    async with httpx.AsyncClient(timeout=30) as c:
-        r = await c.get("http://127.0.0.1:4417/manifest", params={"id": id, "client": client})
-    d = r.json()
-    return {"status": r.status_code, "has_hls": bool(d.get("hls")), "title": d.get("title"), "error": d.get("error"), "formats": d.get("formats"), "adaptive": d.get("adaptive"), "playability": d.get("playability")}
-
-
-@router.get("/oauth/companion")
-async def oauth_companion(id: str, itag: int = 18):
-    import httpx, os
-    _l=(open("/tmp/usque.log").read() if __import__("os").path.exists("/tmp/usque.log") else "no usque")+"|"+open("/tmp/companion.log").read(); log=_l[800:2400]+"...TAIL..."+_l[-400:] if os.path.exists("/tmp/companion.log") else "no log"
-    try:
-        async with httpx.AsyncClient(timeout=60, follow_redirects=False) as c:
-            r = await c.get("http://127.0.0.1:8282/companion/latest_version", params={"id": id, "itag": itag})
-        loc = r.headers.get("location", "")
-        return {"status": r.status_code, "log": log, "location_host": loc.split("/")[2] if "://" in loc else loc[:80], "body": r.text[:200]}
-    except Exception as e:
-        return {"status": 0, "error": str(e), "log": log}
-
-
-@router.put("/cookies")
-async def upload_cookies(request: Request):
-    """Install a Netscape cookies.txt for yt-dlp (bot-check workaround). Auth required."""
-    data = await request.body()
-    if b"youtube.com" not in data or len(data) > 200_000:
-        raise HTTPException(400, "not a YouTube cookies file")
-    import os
-    os.makedirs("/app/data", exist_ok=True)
-    with open("/app/data/cookies.txt", "wb") as f:
-        f.write(data)
-    return {"ok": True, "bytes": len(data)}
-
-
 @router.get("/search", response_model=TubeSearchOut, responses=BLOCKED)
 async def search(q: str = Query(min_length=1, max_length=200), kind: SearchKind = SearchKind.VIDEOS,
                  session: Session = Depends(get_session), profile: int = Depends(current_profile)):
